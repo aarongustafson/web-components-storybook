@@ -1,0 +1,309 @@
+@layer workbench {
+	:root {
+		color-scheme: light dark;
+		font-family:
+			system-ui,
+			-apple-system,
+			BlinkMacSystemFont,
+			'Segoe UI',
+			sans-serif;
+		color: light-dark(#202c28, #eeeae0);
+		background: light-dark(#fffefa, #18221e);
+		line-height: 1.65;
+		--ink-muted: light-dark(#52615a, #b9c9bf);
+		--accent: light-dark(#176658, #9adaca);
+		--line: light-dark(#cbd4cb, #52665a);
+		--panel: light-dark(#f3f5ef, #202f27);
+	}
+
+	*,
+	*::before,
+	*::after {
+		box-sizing: border-box;
+	}
+
+	body {
+		margin: 0;
+	}
+
+	.workbench {
+		max-inline-size: 1120px;
+		margin-inline: auto;
+		padding: clamp(1.25rem, 5vw, 4rem);
+	}
+
+	.story-heading {
+		max-inline-size: 54rem;
+		margin-block-end: 2rem;
+	}
+
+	.eyebrow,
+	.card-number,
+	.pilot-label {
+		color: var(--accent);
+		font-size: 0.8rem;
+		font-weight: 700;
+		letter-spacing: 0.09em;
+		text-transform: uppercase;
+	}
+
+	h1,
+	h2 {
+		line-height: 1.15;
+		text-wrap: balance;
+	}
+
+	h1 {
+		max-inline-size: 19ch;
+		margin-block: 0.75rem 1rem;
+		font-size: clamp(2.2rem, 5vw, 3.8rem);
+		font-weight: 650;
+		letter-spacing: -0.045em;
+	}
+
+	h2 {
+		font-size: 1.35rem;
+	}
+
+	.lede {
+		max-inline-size: 60ch;
+		color: var(--ink-muted);
+		font-size: 1.15rem;
+	}
+
+	a {
+		color: var(--accent);
+		text-underline-offset: 0.2em;
+	}
+
+	a:hover {
+		text-decoration-thickness: 0.15em;
+	}
+
+	:focus-visible {
+		outline: 3px solid currentColor;
+		outline-offset: 4px;
+	}
+
+	.resources {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 1.5rem;
+		font-size: 0.875rem;
+	}
+
+	.resources a {
+		padding-block: 0.35rem;
+	}
+
+	.example {
+		padding: clamp(1.25rem, 4vw, 2.5rem);
+		border: 1px solid var(--line);
+		border-radius: 0.75rem;
+		background: var(--panel);
+	}
+
+	.example > :first-child {
+		margin-block-start: 0;
+	}
+
+	.example label {
+		display: block;
+		margin-block-end: 0.5rem;
+		font-weight: 650;
+	}
+
+	.example input,
+	.example textarea {
+		display: block;
+		inline-size: 100%;
+		min-block-size: 2.75rem;
+		padding: 0.75rem;
+		border: 1px solid var(--ink-muted);
+		border-radius: 0.3rem;
+		color: CanvasText;
+		background: Canvas;
+		font: inherit;
+	}
+
+	.example textarea {
+		resize: vertical;
+	}
+
+	.example button {
+		min-block-size: 2.75rem;
+		padding: 0.65rem 1rem;
+		border: 1px solid currentColor;
+		border-radius: 0.3rem;
+		color: light-dark(#fffefa, #18221e);
+		background: var(--accent);
+		font: inherit;
+		cursor: pointer;
+	}
+
+	.field + .field,
+	.form-actions {
+		margin-block-start: 1.5rem;
+	}
+
+	.field-help,
+	.field-status {
+		color: var(--ink-muted);
+		font-size: 0.9rem;
+	}
+
+	.field-help {
+		margin-block: 0 0.75rem;
+	}
+
+	.field-status {
+		min-block-size: 3em;
+	}
+
+	form-maxlength-progress {
+		display: block;
+		margin-block-start: 0.75rem;
+		font-variant-numeric: tabular-nums;
+	}
+
+	form-maxlength-progress[proximity='close'] {
+		font-weight: 650;
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+
+	form-maxlength-progress[proximity='target'],
+	form-maxlength-progress[proximity='overrun'] {
+		font-weight: 750;
+		text-decoration: underline double;
+		text-underline-offset: 0.2em;
+	}
+
+	.example [aria-invalid='true'] {
+		border: 3px double currentColor;
+	}
+
+	tabbed-interface {
+		display: block;
+		--tabbed-interface-tab-padding: 0.8rem 1rem;
+	}
+
+	tabbed-interface::part(tablist) {
+		margin-block-end: 1.5rem;
+	}
+
+	.reading-note {
+		max-inline-size: 68ch;
+		margin-block: 2rem;
+	}
+
+	.reading-note h2 {
+		font-size: 1.15rem;
+	}
+
+	.reading-note p {
+		color: var(--ink-muted);
+	}
+
+	code,
+	kbd {
+		overflow-wrap: anywhere;
+		font-size: 0.9em;
+	}
+
+	.component-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+		gap: 1rem;
+		margin-block: 1.5rem 2rem;
+	}
+
+	.component-card {
+		display: flex;
+		flex-direction: column;
+		padding: 1.5rem;
+		border: 1px solid var(--line);
+		border-radius: 0.75rem;
+		color: inherit;
+		background: var(--panel);
+		text-decoration: none;
+	}
+
+	.component-card:hover {
+		border-color: var(--accent);
+	}
+
+	.component-card h2 {
+		margin-block: 1.5rem 0.5rem;
+	}
+
+	.component-card p {
+		flex: 1;
+		color: var(--ink-muted);
+	}
+
+	.component-card code {
+		display: block;
+		margin-block: 1rem;
+		font-size: 0.75rem;
+	}
+
+	.card-link {
+		color: var(--accent);
+		font-size: 0.875rem;
+		font-weight: 650;
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+
+	.combination-banner {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 1rem 2rem;
+		padding: 1.75rem;
+		border-block: 1px solid var(--line);
+	}
+
+	.combination-banner > div {
+		flex: 1 1 20rem;
+	}
+
+	.combination-banner h2 {
+		margin-block: 0.5rem;
+	}
+
+	.button-link {
+		display: inline-block;
+		padding: 0.75rem 1rem;
+		border: 1px solid currentColor;
+		border-radius: 0.3rem;
+		font-weight: 650;
+	}
+
+	.story-footer {
+		display: flex;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: 0 2rem;
+		margin-block-start: 3rem;
+		padding-block-start: 1rem;
+		border-block-start: 1px solid var(--line);
+		color: var(--ink-muted);
+		font-size: 0.8rem;
+	}
+
+	@media (forced-colors: active) {
+		.example button {
+			color: ButtonText;
+			background: ButtonFace;
+		}
+
+		:root {
+			--ink-muted: CanvasText;
+			--accent: LinkText;
+			--line: CanvasText;
+			--panel: Canvas;
+		}
+	}
+}

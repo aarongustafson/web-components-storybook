@@ -1,0 +1,6 @@
+node_modules/
+storybook-static/
+playwright-report/
+test-results/
+public/mockServiceWorker.js
+package-lock.json

@@ -1,0 +1,103 @@
+import { html } from 'lit';
+import preview from '../.storybook/preview.js';
+import { workbench } from './workbench.js';
+
+const meta = preview.meta({
+	title: 'Introduction',
+	parameters: { controls: { disable: true } },
+});
+
+export const Welcome = meta.story({
+	render: () =>
+		workbench(
+			{
+				category: 'An HTML-first collection',
+				title: 'Small components. Useful possibilities.',
+				description:
+					'A place to explore the details, try different configurations, and see independent components work together.',
+			},
+			html`
+				<p class="pilot-label">
+					A working pilot · 3 components + 1 combination
+				</p>
+				<div class="component-grid">
+					<a
+						class="component-card"
+						href="./?path=/story/forms-maxlength-progress--default"
+						target="_top"
+					>
+						<span class="card-number">01 / Forms</span>
+						<h2>Make room for the right words.</h2>
+						<p>
+							Character counts, approaching limits, and labels in your language.
+						</p>
+						<code>&lt;form-maxlength-progress&gt;</code>
+						<span class="card-link">Explore character counts →</span>
+					</a>
+					<a
+						class="component-card"
+						href="./?path=/story/navigation-tabbed-interface--default"
+						target="_top"
+					>
+						<span class="card-number">02 / Navigation</span>
+						<h2>A little structure. A clearer view.</h2>
+						<p>
+							Turn headings into tabs, or keep every section in reading order.
+						</p>
+						<code>&lt;tabbed-interface&gt;</code>
+						<span class="card-link">Explore tabs →</span>
+					</a>
+					<a
+						class="component-card"
+						href="./?path=/story/forms-dynamic-datalist--suggestions"
+						target="_top"
+					>
+						<span class="card-number">03 / Forms</span>
+						<h2>A helpful suggestion, not a requirement.</h2>
+						<p>
+							Native input suggestions with predictable loading and error
+							states.
+						</p>
+						<code>&lt;dynamic-datalist&gt;</code>
+						<span class="card-link">Explore suggestions →</span>
+					</a>
+				</div>
+				<section class="combination-banner" aria-labelledby="combination-title">
+					<div>
+						<p class="eyebrow">Better together</p>
+						<h2 id="combination-title">
+							One small event proposal. Three components.
+						</h2>
+						<p>
+							Draft a session, switch to its location, and come back without
+							losing your words.
+						</p>
+					</div>
+					<a
+						class="button-link"
+						href="./?path=/story/combinations-event-proposal--default"
+						target="_top"
+					>
+						Try the combined form
+					</a>
+				</section>
+				<section class="reading-note" aria-labelledby="exploring-title">
+					<h2 id="exploring-title">A workbench, not another API manual</h2>
+					<p>
+						Pick a story in the sidebar. Use Controls to adjust its
+						configuration, Code to inspect the authored HTML, and Actions to see
+						component events. Each component links to its full reference and
+						standalone demos.
+					</p>
+					<p>
+						These examples use pinned npm releases. Suggestion requests are
+						mocked in your browser; no search text is sent to an external API.
+						Storybook needs JavaScript. Visit the standalone demos to explore
+						their native, no-JavaScript fallbacks.
+					</p>
+				</section>
+			`,
+		),
+});
+
+export default meta;
