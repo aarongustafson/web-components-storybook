@@ -135,8 +135,8 @@
 		padding: 0.65rem 1rem;
 		border: 1px solid currentColor;
 		border-radius: 0.3rem;
-		color: ButtonText;
-		background: ButtonFace;
+		color: light-dark(#fffefa, #18221e);
+		background: var(--accent);
 		font: inherit;
 		cursor: pointer;
 	}
@@ -294,6 +294,11 @@
 	}
 
 	@media (forced-colors: active) {
+		.example button {
+			color: ButtonText;
+			background: ButtonFace;
+		}
+
 		:root {
 			--ink-muted: CanvasText;
 			--accent: LinkText;

@@ -2,7 +2,10 @@ import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 async function openStory(page, id) {
-	await page.goto(`/iframe.html?id=${id}&viewMode=story`);
+	// Playwright owns the axe run; don't race the addon's automatic scan.
+	await page.goto(
+		`/iframe.html?id=${id}&viewMode=story&globals=a11y.manual:!true`,
+	);
 	await expect(page.locator('#storybook-root .workbench')).toBeVisible();
 }
 
