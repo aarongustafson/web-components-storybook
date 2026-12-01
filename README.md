@@ -1,6 +1,115 @@
 # Web Components Storybook
 
-A shared workbench for exploring Aaron Gustafson's Web Components.
+A shared workbench for exploring Aaron Gustafson's Web Components, their
+configuration, and how they work together.
 
-This repository complements the components' standalone demos and API references.
-It doesn't replace their repositories, release workflows, or browser tests.
+[Explore the Storybook](https://aarongustafson.github.io/web-components-storybook/)
+
+This pilot includes:
+
+- **form-maxlength-progress:** native enforcement, approaching the limit,
+  explicit overrun, and French labels.
+- **tabbed-interface:** automatic layout, linear presentation, and keyboard
+  activation.
+- **dynamic-datalist:** suggestions, delayed responses, empty results, and
+  request failures.
+- **Event proposal:** all three components in one native form.
+
+Use the sidebar to choose a story. Controls adjust supported configuration,
+Code shows the authored HTML, Actions records component events, and
+Accessibility runs automated checks. Generated API information comes from the
+packages' Custom Elements Manifests; the component links lead to their full
+references and standalone demos.
+
+## Run locally
+
+Use Node.js 24 LTS and npm:
+
+```sh
+npm ci
+npm run storybook
+```
+
+Open the localhost URL printed by Storybook. The development server binds only
+to `127.0.0.1`.
+
+To check the static build:
+
+```sh
+npm run build
+npm run preview
+```
+
+Open `http://127.0.0.1:6197/`. The preview configuration preserves the query
+strings Storybook uses for direct story links.
+
+## Validate changes
+
+Install the browser binaries once:
+
+```sh
+npx playwright install chromium firefox webkit
+```
+
+Then run:
+
+```sh
+npm run check
+```
+
+This checks formatting, builds the site, and runs Playwright tests in Chromium,
+Firefox, and WebKit. Tests cover controls, authored source, keyboard navigation,
+counts, translations, suggestion states, and a combined form. Automated axe
+checks cover representative rendered stories.
+
+Use `npm test -- --project=chromium` for a smaller browser run after building.
+The test runner owns its static server and refuses to reuse another process.
+
+## How the catalog is maintained
+
+This is a standalone application, not a monorepo or an npm package to publish.
+It installs exact, published component versions. It doesn't read sibling
+repositories or depend on the private workspace. Lit renders story templates
+only; the components themselves remain independent.
+
+Stories use Storybook's CSF Next API. Configuration lives in `.storybook/`;
+authored examples and catalog-only styles live in `stories/`. Manifests are
+loaded directly from the three installed packages, without copied API metadata
+or runtime manifest registration.
+
+Mock Service Worker intercepts the example `./api/cities` requests inside this
+site's directory. Search text stays in the browser. The authored status messages
+are catalog behavior, not built-in component UI. Unhandled example API requests
+are reported as errors. Changing the mock library may require regenerating its
+worker with `npx msw init public --save`.
+
+Dependabot proposes dependency and Actions updates through pull requests.
+Storybook dependencies are grouped so they can be updated together. Keep the
+component references, stories, and tests aligned when reviewing an update.
+A local-source override is deliberately outside this pilot.
+
+## GitHub Pages
+
+In the repository's **Settings → Pages**, choose **GitHub Actions** as the build
+source. The workflow validates pull requests without deploying them. After
+changes reach `main`, it checks and builds the site, uploads only
+`storybook-static`, and deploys through a separate dependent job.
+
+Build assets, story links, API mocks, and the service worker use relative paths
+so the catalog can live under `/web-components-storybook/`. No tokens or paid
+hosting services are needed in the application. The deployment job uses GitHub's
+short-lived Actions permissions.
+
+## What this pilot doesn't prove
+
+Storybook needs JavaScript. Linear tabs are an enhanced presentation, not a
+no-JavaScript test. Use the components' standalone demos and existing browser
+suites for native fallbacks, loading failures, and release validation.
+
+Automated accessibility checks don't establish conformance or screen-reader
+support. Native datalist popup behavior varies by browser and operating system.
+Continue manual keyboard, zoom, contrast, and assistive-technology review.
+
+The combined form sends nothing, saves nothing, and has no submission endpoint.
+This catalog complements the components' demos and references; it doesn't
+replace their repositories, release workflows, or tests.

@@ -1,0 +1,45 @@
+{
+	"name": "web-components-storybook",
+	"private": true,
+	"type": "module",
+	"description": "A shared Storybook workbench for Aaron Gustafson's Web Components.",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/aarongustafson/web-components-storybook.git"
+	},
+	"engines": {
+		"node": ">=22.12.0"
+	},
+	"scripts": {
+		"storybook": "storybook dev --host 127.0.0.1 --port 6006 --disable-telemetry",
+		"build": "storybook build --disable-telemetry",
+		"preview": "serve storybook-static --config ../serve.json --listen tcp://127.0.0.1:6197 --no-clipboard --no-request-logging",
+		"test": "playwright test",
+		"format": "prettier . --write",
+		"format:check": "prettier . --check",
+		"check": "npm run format:check && npm run build && npm test"
+	},
+	"devDependencies": {
+		"@aarongustafson/dynamic-datalist": "2.2.3",
+		"@aarongustafson/form-maxlength-progress": "1.1.4",
+		"@aarongustafson/tabbed-interface": "3.1.0",
+		"@axe-core/playwright": "4.14.1",
+		"@playwright/test": "1.65.2",
+		"@storybook/addon-a11y": "11.0.0",
+		"@storybook/addon-docs": "11.0.0",
+		"@storybook/web-components-vite": "11.0.0",
+		"lit": "3.3.3",
+		"msw": "3.0.8",
+		"msw-storybook-addon": "3.0.3",
+		"prettier": "3.10.1",
+		"serve": "14.2.8",
+		"storybook": "11.0.0",
+		"typescript": "7.0.2",
+		"vite": "8.4.0"
+	},
+	"msw": {
+		"workerDirectory": [
+			"public"
+		]
+	}
+}
