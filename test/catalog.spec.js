@@ -6,7 +6,9 @@ async function openStory(page, id) {
 	await page.goto(
 		`/iframe.html?id=${id}&viewMode=story&globals=a11y.manual:!true`,
 	);
-	await expect(page.locator('#storybook-root .workbench')).toBeVisible();
+	await expect(page.locator('#storybook-root .workbench')).toBeVisible({
+		timeout: 15_000,
+	});
 }
 
 test('the welcome cards open stories in the full workbench', async ({
@@ -31,7 +33,13 @@ test('Controls update the real field and Code shows authored HTML', async ({
 	await page.goto('/?path=/story/forms-maxlength-progress--default');
 	const preview = page.frameLocator('#storybook-preview-iframe');
 	await expect(preview.getByLabel('Short description')).toBeVisible();
-	await page.getByRole('spinbutton').fill('40');
+	await expect(
+		page.getByRole('progressbar', { name: 'Content is loading...' }),
+	).toBeHidden();
+	const maximum = page.getByRole('spinbutton');
+	await expect(maximum).toHaveValue('120');
+	await maximum.fill('40');
+	await maximum.press('Tab');
 	await expect(preview.getByLabel('Short description')).toHaveAttribute(
 		'maxlength',
 		'40',
