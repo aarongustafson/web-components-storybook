@@ -24,7 +24,7 @@ test('the welcome cards open stories in the full workbench', async ({
 		page
 			.frameLocator('#storybook-preview-iframe')
 			.getByLabel('Short description'),
-	).toBeVisible();
+	).toBeVisible({ timeout: 15_000 });
 });
 
 test('Controls update the real field and Code shows authored HTML', async ({
@@ -32,7 +32,9 @@ test('Controls update the real field and Code shows authored HTML', async ({
 }) => {
 	await page.goto('/?path=/story/forms-maxlength-progress--default');
 	const preview = page.frameLocator('#storybook-preview-iframe');
-	await expect(preview.getByLabel('Short description')).toBeVisible();
+	await expect(preview.getByLabel('Short description')).toBeVisible({
+		timeout: 15_000,
+	});
 	await expect(
 		page.getByRole('progressbar', { name: 'Content is loading...' }),
 	).toBeHidden();
@@ -51,6 +53,60 @@ test('Controls update the real field and Code shows authored HTML', async ({
 	await expect(code).not.toContainText(
 		'data-form-maxlength-progress-generated',
 	);
+});
+
+for (const [component, stories] of [
+	['forms-maxlength-progress', 4],
+	['navigation-tabbed-interface', 3],
+	['forms-dynamic-datalist', 4],
+]) {
+	test(`${component} Docs shows shared information once and focused examples`, async ({
+		page,
+	}) => {
+		await page.goto(`/?path=/docs/${component}--docs`);
+		const docs = page.frameLocator('#storybook-preview-iframe');
+		await expect(
+			docs.getByRole('link', { name: 'API reference', exact: true }),
+		).toHaveCount(1, { timeout: 15_000 });
+		await expect(
+			docs.getByRole('link', { name: 'Standalone demo', exact: true }),
+		).toHaveCount(1);
+		await expect(docs.locator('iframe')).toHaveCount(stories);
+		for (let index = 0; index < stories; index += 1) {
+			await docs.locator('iframe').nth(index).scrollIntoViewIfNeeded();
+			const example = docs.frameLocator('iframe').nth(index);
+			await expect(example.locator('.example')).toBeVisible({
+				timeout: 15_000,
+			});
+			await expect(
+				example.locator(
+					'.story-heading, .resources, .story-footer, .reading-note',
+				),
+			).toHaveCount(0);
+		}
+	});
+}
+
+test('Docs keeps different suggestion scenarios isolated', async ({ page }) => {
+	await page.goto('/?path=/docs/forms-dynamic-datalist--docs');
+	const docs = page.frameLocator('#storybook-preview-iframe');
+	await expect(docs.locator('iframe')).toHaveCount(4, { timeout: 15_000 });
+	const suggestions = docs.frameLocator('iframe').first();
+	await suggestions.getByLabel('City').pressSequentially('br');
+	await expect(suggestions.locator('datalist option')).toHaveText([
+		'Bristol',
+		'Brussels',
+	]);
+	await docs.locator('iframe').last().scrollIntoViewIfNeeded();
+	const failure = docs.frameLocator('iframe').last();
+	await failure.getByLabel('City').pressSequentially('br');
+	await expect(failure.getByRole('status')).toContainText(
+		'Suggestions could not load',
+	);
+	await expect(suggestions.locator('datalist option')).toHaveText([
+		'Bristol',
+		'Brussels',
+	]);
 });
 
 test('the counter follows input and native enforcement', async ({ page }) => {

@@ -21,6 +21,11 @@ Accessibility runs automated checks. Generated API information comes from the
 packages' Custom Elements Manifests; the component links lead to their full
 references and standalone demos.
 
+Component stories contain only their live examples. Their Docs pages own the
+shared explanation and resource links, shown once above the examples. The first
+story appears once, not again in the list of alternatives. Each example keeps
+its own iframe so mocked request scenarios can't change its neighbors.
+
 ## Run locally
 
 Use Node.js 24 LTS and npm:

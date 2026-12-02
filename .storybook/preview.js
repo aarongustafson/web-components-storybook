@@ -3,6 +3,7 @@ import addonDocs from '@storybook/addon-docs';
 import addonA11y from '@storybook/addon-a11y';
 import addonMsw from 'msw-storybook-addon';
 import { setupWorker } from 'msw/browser';
+import DocsPage from './DocsPage.mdx';
 import '../stories/workbench.css';
 
 export default definePreview({
@@ -29,9 +30,10 @@ export default definePreview({
 		layout: 'fullscreen',
 		controls: { expanded: true },
 		docs: {
+			page: DocsPage,
 			codePanel: true,
 			source: { type: 'dynamic', language: 'html' },
-			story: { inline: false, height: '520px' },
+			story: { inline: false, height: '420px' },
 		},
 		a11y: { context: '.workbench' },
 		options: {

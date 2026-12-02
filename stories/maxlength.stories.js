@@ -2,7 +2,7 @@ import { html, nothing } from 'lit';
 import { fn } from 'storybook/test';
 import '@aarongustafson/form-maxlength-progress/define.js';
 import preview from '../.storybook/preview.js';
-import { escapeAttribute, workbench } from './workbench.js';
+import { componentDocs, escapeAttribute } from './workbench.js';
 
 function source(args, id) {
 	const french = args.language === 'fr';
@@ -28,8 +28,14 @@ const meta = preview.meta({
 		controls: { include: ['maximum', 'value', 'overrun', 'language'] },
 		docs: {
 			description: {
-				component:
-					'An ordinary textarea keeps native maxlength enforcement. The component adds a remaining count and milestone notifications. Overrun is an explicit opt-in; aria-invalid alone does not block form submission.',
+				component: componentDocs(
+					'form-maxlength-progress',
+					`An ordinary textarea keeps native \`maxlength\` enforcement. The component adds a remaining count and milestone notifications.
+
+Type toward the limit, or use Controls to adjust the maximum and starting text. Enable \`overrun\` to keep typing beyond the limit; the field gains an invalid state, but this component does not block submission. The French example translates the field, count, and milestone notifications.
+
+Without the enhancement, the textarea still has a label and its native limit.`,
+				),
 			},
 			source: {
 				transform: (_, context) => source(context.args, context.id),
@@ -61,15 +67,11 @@ const meta = preview.meta({
 	},
 	render: (args, context) => {
 		const french = args.language === 'fr';
-		return workbench(
-			{
-				category: 'Forms',
-				title: 'Every character counts.',
-				description:
-					'Keep the native field. Add a useful count, then choose how the limit should behave.',
-				component: 'form-maxlength-progress',
-			},
-			html`
+		return html`
+			<main
+				class="workbench component-story"
+				aria-label="Maxlength progress example"
+			>
 				<section
 					class="example"
 					lang=${args.language}
@@ -114,21 +116,8 @@ const meta = preview.meta({
 						@form-maxlength-progress:notification=${args.onNotification}
 					></form-maxlength-progress>
 				</section>
-				<aside class="reading-note" aria-label="What to try">
-					<h2>Try the edges</h2>
-					<p>
-						Type toward the limit and watch the count. In Controls, enable
-						<code>overrun</code> to keep typing beyond it. The field gains an
-						invalid state, but this component does not block submission.
-					</p>
-					<p>
-						Without the enhancement, the textarea still has a label and its
-						native limit. The French story translates the field, count, and
-						milestone notifications.
-					</p>
-				</aside>
-			`,
-		);
+			</main>
+		`;
 	},
 });
 
