@@ -1,6 +1,7 @@
 import { html } from 'lit';
 import { delay, http, HttpResponse } from 'msw';
 import '@aarongustafson/dynamic-datalist/define.js';
+import { escapeAttribute } from './workbench.js';
 
 const cities = [
 	'Bristol',
@@ -11,7 +12,41 @@ const cities = [
 	'Toronto',
 ];
 
-export function cityHandler({ wait = 200, fail = false, empty = false } = {}) {
+const arabicCities = ['بيروت', 'بغداد', 'القاهرة', 'عمان'];
+const text = {
+	en: {
+		label: 'City',
+		help: 'Start with “br” to find Bristol and Brussels.',
+		idle: 'You can choose a suggestion or enter another city.',
+		loading: 'Looking for suggestions…',
+		empty: 'No matching suggestions. You can still enter your city.',
+		error:
+			'Suggestions could not load. Keep typing your city, or edit the text to try again.',
+		results: (count) =>
+			`${count} ${count === 1 ? 'suggestion' : 'suggestions'} available. You can also enter another city.`,
+		options: ['Bristol', 'London'],
+	},
+	ar: {
+		label: 'المدينة',
+		help: 'اكتب «ب» للعثور على بيروت وبغداد.',
+		idle: 'يمكنك اختيار اقتراح أو إدخال مدينة أخرى.',
+		loading: 'جار البحث عن اقتراحات…',
+		empty: 'لا توجد اقتراحات مطابقة. يمكنك إدخال مدينتك.',
+		error:
+			'تعذر تحميل الاقتراحات. يمكنك متابعة الكتابة أو تعديل النص للمحاولة مجددا.',
+		results: (count) =>
+			`عدد الاقتراحات المتاحة: ${count}. يمكنك أيضا إدخال مدينة أخرى.`,
+		options: ['بيروت', 'القاهرة'],
+	},
+};
+
+export function cityHandler({
+	wait = 200,
+	fail = false,
+	empty = false,
+	key = 'query',
+	language = 'en',
+} = {}) {
 	return http.get('*/api/cities', async ({ request }) => {
 		await delay(wait);
 		if (fail) {
@@ -20,18 +55,28 @@ export function cityHandler({ wait = 200, fail = false, empty = false } = {}) {
 				{ status: 503 },
 			);
 		}
-		const query = new URL(request.url).searchParams.get('query') ?? '';
+		const query = new URL(request.url).searchParams.get(key) ?? '';
+		const options = language === 'ar' ? arabicCities : cities;
 		return HttpResponse.json({
 			options: empty
 				? []
-				: cities.filter((city) =>
+				: options.filter((city) =>
 						city.toLowerCase().includes(query.toLowerCase()),
 					),
 		});
 	});
 }
 
-export function suggestions({ id, onUpdate, onError }) {
+export function suggestions({
+	id,
+	onUpdate,
+	onError,
+	language = 'en',
+	bootstrap = false,
+	queryKey = 'query',
+	value = '',
+}) {
+	const labels = text[language];
 	function showStatus(event, message) {
 		const status = event.currentTarget.querySelector("[role='status']");
 		status.textContent = message;
@@ -40,6 +85,8 @@ export function suggestions({ id, onUpdate, onError }) {
 	return html`
 		<dynamic-datalist
 			endpoint="./api/cities"
+			key=${queryKey}
+			?bootstrap=${bootstrap}
 			@input=${(event) => {
 				const { value } = event.target;
 				const matchingOption = [
@@ -47,33 +94,21 @@ export function suggestions({ id, onUpdate, onError }) {
 				].some((option) => option.value === value);
 				showStatus(
 					event,
-					value && !matchingOption
-						? 'Looking for suggestions…'
-						: 'You can choose a suggestion or enter another city.',
+					value && !matchingOption ? labels.loading : labels.idle,
 				);
 			}}
 			@dynamic-datalist:update=${(event) => {
 				const count = event.detail.options.length;
-				showStatus(
-					event,
-					count
-						? `${count} ${count === 1 ? 'suggestion' : 'suggestions'} available. You can also enter another city.`
-						: 'No matching suggestions. You can still enter your city.',
-				);
+				showStatus(event, count ? labels.results(count) : labels.empty);
 				onUpdate(event);
 			}}
 			@dynamic-datalist:error=${(event) => {
-				showStatus(
-					event,
-					'Suggestions could not load. Keep typing your city, or edit the text to try again.',
-				);
+				showStatus(event, labels.error);
 				onError(event);
 			}}
 		>
-			<label for="${id}-city">City</label>
-			<p class="field-help" id="${id}-city-help">
-				Start with “br” to find Bristol and Brussels.
-			</p>
+			<label for="${id}-city">${labels.label}</label>
+			<p class="field-help" id="${id}-city-help">${labels.help}</p>
 			<input
 				id="${id}-city"
 				name="city"
@@ -81,25 +116,28 @@ export function suggestions({ id, onUpdate, onError }) {
 				list="${id}-cities"
 				aria-describedby="${id}-city-help"
 				autocomplete="off"
+				.value=${value}
 			/>
 			<datalist id="${id}-cities">
-				<option>Bristol</option>
-				<option>London</option>
+				${labels.options.map((option) => html`<option>${option}</option>`)}
 			</datalist>
 			<p class="field-status" role="status">
-				You can choose a suggestion or enter another city.
+				${bootstrap ? labels.loading : labels.idle}
 			</p>
 		</dynamic-datalist>
 	`;
 }
 
-export function suggestionsSource(id) {
-	return `<dynamic-datalist endpoint="./api/cities">
-  <label for="${id}-city">City</label>
-  <input id="${id}-city" name="city" type="text" list="${id}-cities" />
+export function suggestionsSource(
+	id,
+	{ language = 'en', bootstrap = false, queryKey = 'query', value = '' } = {},
+) {
+	const labels = text[language];
+	return `<dynamic-datalist endpoint="./api/cities"${bootstrap ? ' bootstrap' : ''}${queryKey !== 'query' ? ` key="${escapeAttribute(queryKey)}"` : ''}>
+  <label for="${id}-city">${labels.label}</label>
+  <input id="${id}-city" name="city" type="text" list="${id}-cities"${value ? ` value="${escapeAttribute(value)}"` : ''} />
   <datalist id="${id}-cities">
-    <option>Bristol</option>
-    <option>London</option>
+${labels.options.map((option) => `    <option>${option}</option>`).join('\n')}
   </datalist>
 </dynamic-datalist>
 
@@ -107,6 +145,6 @@ export function suggestionsSource(id) {
   import '@aarongustafson/dynamic-datalist/define.js';
 </script>
 
-<!-- Your endpoint returns JSON: { "options": ["Bristol", "Brussels"] }.
+<!-- Your endpoint returns JSON: { "options": ${JSON.stringify(language === 'ar' ? arabicCities.slice(0, 2) : ['Bristol', 'Brussels'])} }.
      The catalog mocks requests and adds authored status messages. -->`;
 }

@@ -56,9 +56,9 @@ test('Controls update the real field and Code shows authored HTML', async ({
 });
 
 for (const [component, stories] of [
-	['forms-maxlength-progress', 4],
-	['navigation-tabbed-interface', 3],
-	['forms-dynamic-datalist', 4],
+	['forms-maxlength-progress', 9],
+	['navigation-tabbed-interface', 8],
+	['forms-dynamic-datalist', 8],
 ]) {
 	test(`${component} Docs shows shared information once and focused examples`, async ({
 		page,
@@ -72,6 +72,20 @@ for (const [component, stories] of [
 			docs.getByRole('link', { name: 'Standalone demo', exact: true }),
 		).toHaveCount(1);
 		await expect(docs.locator('iframe')).toHaveCount(stories);
+		const storyIds = await docs
+			.locator('iframe')
+			.evaluateAll((frames) =>
+				frames.map((frame) => new URL(frame.src).searchParams.get('id')),
+			);
+		const firstTranslation = storyIds.findIndex((id) =>
+			/--(french|arabic)-labels$/.test(id),
+		);
+		expect(firstTranslation).toBeGreaterThan(0);
+		expect(
+			storyIds
+				.slice(firstTranslation)
+				.every((id) => /--(french|arabic)-labels$/.test(id)),
+		).toBe(true);
 		for (let index = 0; index < stories; index += 1) {
 			await docs.locator('iframe').nth(index).scrollIntoViewIfNeeded();
 			const example = docs.frameLocator('iframe').nth(index);
@@ -87,18 +101,53 @@ for (const [component, stories] of [
 	});
 }
 
+test('tabbed interface Docs lists all CSS parts separately from configuration', async ({
+	page,
+}) => {
+	await page.goto('/?path=/docs/navigation-tabbed-interface--docs');
+	const docs = page.frameLocator('#storybook-preview-iframe');
+	await expect(
+		docs.getByRole('heading', { name: 'CSS shadow parts', exact: true }),
+	).toBeVisible({ timeout: 15_000 });
+	const parts = docs
+		.getByRole('table')
+		.filter({ hasText: '::part(presentation)' });
+	for (const name of [
+		'presentation',
+		'tablist',
+		'tab',
+		'selected',
+		'tabpanel',
+	]) {
+		await expect(
+			parts.getByRole('cell', { name: `::part(${name})`, exact: true }),
+		).toBeVisible();
+	}
+	await expect(parts).toContainText('The currently selected tab');
+	await expect(parts.getByRole('button', { name: 'Set string' })).toHaveCount(
+		0,
+	);
+	await expect(parts.getByRole('textbox')).toHaveCount(0);
+	await expect(docs.getByRole('table').first()).not.toContainText('::part(');
+	await expect(
+		docs.getByRole('combobox', { name: 'presentation', exact: true }),
+	).toHaveValue('auto');
+});
+
 test('Docs keeps different suggestion scenarios isolated', async ({ page }) => {
 	await page.goto('/?path=/docs/forms-dynamic-datalist--docs');
 	const docs = page.frameLocator('#storybook-preview-iframe');
-	await expect(docs.locator('iframe')).toHaveCount(4, { timeout: 15_000 });
+	await expect(docs.locator('iframe')).toHaveCount(8, { timeout: 15_000 });
 	const suggestions = docs.frameLocator('iframe').first();
 	await suggestions.getByLabel('City').pressSequentially('br');
 	await expect(suggestions.locator('datalist option')).toHaveText([
 		'Bristol',
 		'Brussels',
 	]);
-	await docs.locator('iframe').last().scrollIntoViewIfNeeded();
-	const failure = docs.frameLocator('iframe').last();
+	await docs
+		.locator('iframe[src*="--request-failure"]')
+		.scrollIntoViewIfNeeded();
+	const failure = docs.frameLocator('iframe[src*="--request-failure"]');
 	await failure.getByLabel('City').pressSequentially('br');
 	await expect(failure.getByRole('status')).toContainText(
 		'Suggestions could not load',
@@ -154,6 +203,52 @@ test('French labels also cover the opt-in overrun state', async ({ page }) => {
 	).toHaveText('2 caractères au-delà de la limite.');
 });
 
+test('tab panels meet the tablist without a gap', async ({ page }) => {
+	for (const story of ['default', 'automatic-activation']) {
+		await openStory(page, `navigation-tabbed-interface--${story}`);
+		await expect(page.getByRole('tab').first()).toBeVisible();
+		await expect
+			.poll(() =>
+				page.locator('tabbed-interface').evaluate((host) => {
+					const tablist = host.shadowRoot.querySelector('[role="tablist"]');
+					const panel = host.shadowRoot.querySelector(
+						'[role="tabpanel"]:not([hidden])',
+					);
+					return Math.abs(
+						panel.getBoundingClientRect().top -
+							tablist.getBoundingClientRect().bottom,
+					);
+				}),
+			)
+			.toBeLessThanOrEqual(1);
+	}
+});
+
+for (const colorScheme of ['light', 'dark']) {
+	test(`active tab and panel backgrounds match in ${colorScheme} mode`, async ({
+		page,
+	}) => {
+		await page.emulateMedia({ colorScheme });
+		await openStory(page, 'navigation-tabbed-interface--default');
+		await expect(page.getByRole('tab').first()).toBeVisible();
+		const backgrounds = await page
+			.locator('tabbed-interface')
+			.evaluate((host) => {
+				const tab = host.shadowRoot.querySelector(
+					'[role="tab"][aria-selected="true"]',
+				);
+				const panel = host.shadowRoot.querySelector(
+					'[role="tabpanel"]:not([hidden])',
+				);
+				return {
+					tab: getComputedStyle(tab).backgroundColor,
+					panel: getComputedStyle(panel).backgroundColor,
+				};
+			});
+		expect(backgrounds.panel).toBe(backgrounds.tab);
+	});
+}
+
 test('tabs support keyboard activation and linear presentation', async ({
 	page,
 }) => {
@@ -181,6 +276,212 @@ test('tabs support keyboard activation and linear presentation', async ({
 	await expect(
 		page.getByRole('heading', { name: 'What to bring' }),
 	).toBeVisible();
+});
+
+test('maxlength alternatives use native input and authored output elements', async ({
+	page,
+}) => {
+	await openStory(page, 'forms-maxlength-progress--single-line-input');
+	const input = page.getByLabel('Session title');
+	await expect(input).toHaveAttribute('type', 'text');
+	await input.fill('Forms');
+	await expect(
+		page.locator('[data-form-maxlength-progress-generated-counter]'),
+	).toHaveText('55 characters remaining');
+
+	await openStory(page, 'forms-maxlength-progress--authored-counter');
+	await page.getByLabel('Short description').fill('Hello');
+	await expect(page.locator('form-maxlength-progress strong')).toHaveText(
+		'115',
+	);
+	await expect(page.locator('form-maxlength-progress strong')).toHaveAttribute(
+		'aria-label',
+		'115 characters remaining',
+	);
+	await expect(
+		page.locator('[data-form-maxlength-progress-generated-counter]'),
+	).toHaveCount(0);
+
+	await openStory(page, 'forms-maxlength-progress--authored-progress');
+	await page.getByLabel('Short description').fill('Hello');
+	await expect(page.getByRole('progressbar')).toHaveAttribute('value', '5');
+	await expect(page.getByRole('progressbar')).toHaveAttribute('max', '120');
+	await expect(page.getByRole('progressbar')).toHaveAccessibleName(
+		'115 characters remaining',
+	);
+});
+
+test('custom proximity milestones follow the authored stops', async ({
+	page,
+}) => {
+	await openStory(page, 'forms-maxlength-progress--custom-milestones');
+	const component = page.locator('form-maxlength-progress');
+	const input = page.getByLabel('Short description');
+	await expect(component).toHaveAttribute('proximity', 'safe');
+	await input.fill('x'.repeat(20));
+	await expect(component).toHaveAttribute('proximity', 'notice');
+	await input.fill('x'.repeat(33));
+	await expect(component).toHaveAttribute('proximity', 'warning');
+	await input.fill('x'.repeat(40));
+	await expect(component).toHaveAttribute('proximity', 'limit');
+});
+
+test('maxlength Arabic example translates counts and milestone messages', async ({
+	page,
+}) => {
+	await openStory(page, 'forms-maxlength-progress--arabic-labels');
+	await expect(page.locator('.example')).toHaveAttribute('dir', 'rtl');
+	await expect(page.locator('.example')).toHaveAttribute('lang', 'ar');
+	const input = page.getByLabel('وصف مختصر');
+	await input.fill('مرحبا');
+	await expect(
+		page.locator('[data-form-maxlength-progress-generated-counter]'),
+	).toContainText('115');
+	await expect(
+		page.locator('[data-form-maxlength-progress-generated-counter]'),
+	).toContainText('متبقي');
+	await expect(page.locator('form-maxlength-progress')).toHaveAttribute(
+		'limit-reached-label',
+		'تم بلوغ الحد الأقصى للأحرف',
+	);
+});
+
+test('tab configurations preserve section identity, position, and manual activation', async ({
+	page,
+}) => {
+	await openStory(page, 'navigation-tabbed-interface--tabs-after-content');
+	await expect(page.getByRole('tab').first()).toBeVisible();
+	await expect
+		.poll(() =>
+			page.locator('tabbed-interface').evaluate((host) => {
+				const list = host.shadowRoot.querySelector('[role="tablist"]');
+				const panel = host.shadowRoot.querySelector(
+					'[role="tabpanel"]:not([hidden])',
+				);
+				const tabRect = list.getBoundingClientRect();
+				const panelRect = panel.getBoundingClientRect();
+				return (
+					tabRect.top > panelRect.top &&
+					Math.abs(tabRect.top - panelRect.bottom) <= 1
+				);
+			}),
+		)
+		.toBe(true);
+
+	await openStory(page, 'navigation-tabbed-interface--default-section-by-id');
+	await expect(page.getByRole('tab', { name: 'Getting here' })).toHaveAttribute(
+		'aria-selected',
+		'true',
+	);
+	await expect(page.locator('tabbed-interface')).toHaveAttribute(
+		'default-tab',
+		/-location$/,
+	);
+
+	await openStory(page, 'navigation-tabbed-interface--visible-panel-headings');
+	await expect(
+		page.getByRole('heading', { name: 'The workshop' }),
+	).toBeVisible();
+	await page.getByRole('tab', { name: 'The workshop' }).focus();
+	await page.keyboard.press('ArrowRight');
+	await expect(page.getByRole('tab', { name: 'Getting here' })).toBeFocused();
+	await expect(page.getByRole('tab', { name: 'The workshop' })).toHaveAttribute(
+		'aria-selected',
+		'true',
+	);
+});
+
+test('responsive tabs fall back to linear content when labels no longer fit', async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1300, height: 900 });
+	await openStory(page, 'navigation-tabbed-interface--responsive-fit');
+	await expect(page.locator('tabbed-interface')).toHaveAttribute(
+		'data-layout',
+		'tabs',
+	);
+	await page.setViewportSize({ width: 400, height: 900 });
+	await expect(page.locator('tabbed-interface')).toHaveAttribute(
+		'data-layout',
+		'linear',
+	);
+	await expect(
+		page.getByRole('heading', { name: 'Planning your journey to the studio' }),
+	).toBeVisible();
+	await page.setViewportSize({ width: 1300, height: 900 });
+	await expect(page.locator('tabbed-interface')).toHaveAttribute(
+		'data-layout',
+		'tabs',
+	);
+});
+
+test('Arabic tabs preserve the component keyboard behavior in RTL', async ({
+	page,
+}) => {
+	await openStory(page, 'navigation-tabbed-interface--arabic-labels');
+	await expect(page.locator('.example')).toHaveAttribute('dir', 'rtl');
+	const first = page.getByRole('tab', { name: 'ورشة العمل' });
+	const second = page.getByRole('tab', { name: 'الوصول إلى المكان' });
+	await first.focus();
+	await page.keyboard.press('ArrowRight');
+	await expect(second).toBeFocused();
+	await expect(first).toHaveAttribute('aria-selected', 'true');
+	await page.keyboard.press('Enter');
+	await expect(second).toHaveAttribute('aria-selected', 'true');
+});
+
+test('datalist bootstrap loads options without a query', async ({ page }) => {
+	const requests = [];
+	page.on('request', (request) => {
+		if (new URL(request.url()).pathname.endsWith('/api/cities'))
+			requests.push(request.url());
+	});
+	await openStory(page, 'forms-dynamic-datalist--bootstrap-suggestions');
+	await expect(page.locator('datalist option')).toHaveCount(6);
+	expect(requests.length).toBeGreaterThan(0);
+	expect(requests.every((url) => !new URL(url).search)).toBe(true);
+	await expect(page.getByLabel('City')).toHaveValue('');
+});
+
+test('datalist custom key reaches its matching mock endpoint', async ({
+	page,
+}) => {
+	await openStory(page, 'forms-dynamic-datalist--custom-query-key');
+	const request = page.waitForRequest(
+		(request) => new URL(request.url()).searchParams.get('search') === 'br',
+	);
+	await page.getByLabel('City').pressSequentially('br');
+	const url = new URL((await request).url());
+	expect(url.searchParams.has('query')).toBe(false);
+	await expect(page.locator('datalist option')).toHaveText([
+		'Bristol',
+		'Brussels',
+	]);
+});
+
+test('prefilled datalist stays editable', async ({ page }) => {
+	await openStory(page, 'forms-dynamic-datalist--prefilled-input');
+	await expect(page.getByLabel('City')).toHaveValue('London');
+	await page.getByLabel('City').fill('');
+	await page.getByLabel('City').pressSequentially('br');
+	await expect(page.locator('datalist option')).toHaveText([
+		'Bristol',
+		'Brussels',
+	]);
+});
+
+test('Arabic datalist provides localized suggestions and status', async ({
+	page,
+}) => {
+	await openStory(page, 'forms-dynamic-datalist--arabic-labels');
+	await expect(page.locator('.example')).toHaveAttribute('lang', 'ar');
+	await expect(page.locator('.example')).toHaveAttribute('dir', 'rtl');
+	const input = page.getByLabel('المدينة', { exact: true });
+	await input.fill('ب');
+	// Unicode insertion doesn't synthesize keyup; the component listens to it.
+	await input.press('Shift');
+	await expect(page.locator('datalist option')).toHaveText(['بيروت', 'بغداد']);
+	await expect(page.getByRole('status')).toContainText('اقتراحات');
 });
 
 test('suggestions use the mock endpoint and keep free text editable', async ({
@@ -257,7 +558,10 @@ for (const mode of ['light', 'dark', 'forced colors']) {
 		for (const id of [
 			'introduction--welcome',
 			'forms-maxlength-progress--over-the-limit',
+			'forms-maxlength-progress--arabic-labels',
 			'navigation-tabbed-interface--default',
+			'navigation-tabbed-interface--arabic-labels',
+			'forms-dynamic-datalist--arabic-labels',
 			'combinations-event-proposal--default',
 		]) {
 			await openStory(page, id);
@@ -284,9 +588,23 @@ for (const id of [
 	'forms-maxlength-progress--default',
 	'forms-maxlength-progress--over-the-limit',
 	'forms-maxlength-progress--french-labels',
+	'forms-maxlength-progress--single-line-input',
+	'forms-maxlength-progress--authored-counter',
+	'forms-maxlength-progress--authored-progress',
+	'forms-maxlength-progress--custom-milestones',
+	'forms-maxlength-progress--arabic-labels',
 	'navigation-tabbed-interface--default',
 	'navigation-tabbed-interface--linear',
+	'navigation-tabbed-interface--tabs-after-content',
+	'navigation-tabbed-interface--default-section-by-id',
+	'navigation-tabbed-interface--responsive-fit',
+	'navigation-tabbed-interface--visible-panel-headings',
+	'navigation-tabbed-interface--arabic-labels',
 	'forms-dynamic-datalist--suggestions',
+	'forms-dynamic-datalist--bootstrap-suggestions',
+	'forms-dynamic-datalist--custom-query-key',
+	'forms-dynamic-datalist--prefilled-input',
+	'forms-dynamic-datalist--arabic-labels',
 	'forms-dynamic-datalist--request-failure',
 	'combinations-event-proposal--default',
 ]) {

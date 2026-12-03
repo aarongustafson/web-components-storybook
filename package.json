@@ -22,7 +22,7 @@
 	"devDependencies": {
 		"@aarongustafson/dynamic-datalist": "2.2.3",
 		"@aarongustafson/form-maxlength-progress": "1.1.4",
-		"@aarongustafson/tabbed-interface": "3.1.0",
+		"@aarongustafson/tabbed-interface": "3.2.0",
 		"@axe-core/playwright": "4.14.1",
 		"@playwright/test": "1.65.2",
 		"@storybook/addon-a11y": "11.0.0",

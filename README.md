@@ -8,11 +8,14 @@ configuration, and how they work together.
 This pilot includes:
 
 - **form-maxlength-progress:** native enforcement, approaching the limit,
-  explicit overrun, and French labels.
-- **tabbed-interface:** automatic layout, linear presentation, and keyboard
-  activation.
-- **dynamic-datalist:** suggestions, delayed responses, empty results, and
-  request failures.
+  explicit overrun, single-line input, authored counters and progress, custom
+  milestones, and French and Arabic labels.
+- **tabbed-interface:** automatic layout, linear presentation, keyboard
+  activation, tabs after content, an opening section by ID, responsive fitting,
+  visible panel headings, and Arabic content.
+- **dynamic-datalist:** suggestions, initial loading with `bootstrap`, a custom
+  query key, prefilled input, delayed responses, empty results, request failures,
+  and Arabic suggestions.
 - **Event proposal:** all three components in one native form.
 
 Use the sidebar to choose a story. Controls adjust supported configuration,
@@ -25,6 +28,11 @@ Component stories contain only their live examples. Their Docs pages own the
 shared explanation and resource links, shown once above the examples. The first
 story appears once, not again in the list of alternatives. Each example keeps
 its own iframe so mocked request scenarios can't change its neighbors.
+Configuration examples come first in each component's list; translations come
+last. Arabic examples translate the live content and use right-to-left layout
+without changing the surrounding English documentation.
+CSS shadow parts have a separate, read-only reference in Docs. They aren't
+configuration controls; use the displayed `::part()` selectors in your CSS.
 
 ## Run locally
 
