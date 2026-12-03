@@ -2,18 +2,58 @@ import { html, nothing } from 'lit';
 import { fn } from 'storybook/test';
 import '@aarongustafson/form-maxlength-progress/define.js';
 import preview from '../.storybook/preview.js';
-import { escapeAttribute, workbench } from './workbench.js';
+import { componentDocs, escapeAttribute } from './workbench.js';
+
+const translations = {
+	en: {
+		field: 'Short description',
+		help: 'Tell people what your workshop is about.',
+		attributes: {},
+	},
+	fr: {
+		field: 'Description courte',
+		help: 'Présentez votre atelier en quelques mots.',
+		attributes: {
+			description: '{maxlength} caractères autorisés',
+			label: '{remaining} caractères restants',
+			'label-one': '{remaining} caractère restant',
+			'overrun-label': '{remaining} caractères au-delà de la limite.',
+			'overrun-label-one': '{remaining} caractère au-delà de la limite.',
+			'limit-reached-label': 'Limite de caractères atteinte',
+			'limit-exceeded-label': 'Limite de caractères dépassée',
+		},
+	},
+	ar: {
+		field: 'وصف مختصر',
+		help: 'اكتب وصفا موجزا لورشة العمل.',
+		attributes: {
+			description: 'الحد الأقصى للأحرف: {maxlength}',
+			label: 'الأحرف المتبقية: {remaining}',
+			'overrun-label': 'الأحرف الزائدة عن الحد: {remaining}',
+			'limit-reached-label': 'تم بلوغ الحد الأقصى للأحرف',
+			'limit-exceeded-label': 'تم تجاوز الحد الأقصى للأحرف',
+		},
+	},
+};
+
+const milestones = 'safe 0%, notice 50%, warning 80%, limit 100%, exceeded';
 
 function source(args, id) {
-	const french = args.language === 'fr';
-	const labels = french
-		? `\n  description="{maxlength} caractères autorisés"\n  label="{remaining} caractères restants"\n  label-one="{remaining} caractère restant"\n  overrun-label="{remaining} caractères au-delà de la limite."\n  overrun-label-one="{remaining} caractère au-delà de la limite."\n  limit-reached-label="Limite de caractères atteinte"\n  limit-exceeded-label="Limite de caractères dépassée"`
-		: '';
-	return `<label for="${id}-message">${french ? 'Description courte' : 'Short description'}</label>
-<textarea id="${id}-message" maxlength="${args.maximum}">${escapeAttribute(args.value)}</textarea>
+	const text = translations[args.language];
+	const labels = Object.entries(text.attributes)
+		.map(([name, value]) => `\n  ${name}="${escapeAttribute(value)}"`)
+		.join('');
+	const field =
+		args.fieldType === 'input'
+			? `<input id="${id}-message" type="text" maxlength="${args.maximum}" value="${escapeAttribute(args.value)}" />`
+			: `<textarea id="${id}-message" maxlength="${args.maximum}">${escapeAttribute(args.value)}</textarea>`;
+	const counter = args.output === 'counter';
+	const progress = args.output === 'progress';
+	return `<label for="${id}-message">${args.fieldType === 'input' ? 'Session title' : text.field}</label>
+${field}
 <form-maxlength-progress
-  for="${id}-message"${args.overrun ? '\n  overrun="true"' : ''}${labels}
-></form-maxlength-progress>
+  for="${id}-message"${args.overrun ? '\n  overrun="true"' : ''}${labels}${counter ? `\n  counter="${id}-count"` : ''}${progress ? `\n  progress="${id}-progress"` : ''}${args.customMilestones ? `\n  proximity-values="${milestones}"` : ''}
+>${counter ? `\n  <strong id="${id}-count"></strong>\n` : ''}${progress ? `\n  <progress id="${id}-progress"></progress>\n` : ''}</form-maxlength-progress>
 
 <script type="module">
   import '@aarongustafson/form-maxlength-progress/define.js';
@@ -28,8 +68,16 @@ const meta = preview.meta({
 		controls: { include: ['maximum', 'value', 'overrun', 'language'] },
 		docs: {
 			description: {
-				component:
-					'An ordinary textarea keeps native maxlength enforcement. The component adds a remaining count and milestone notifications. Overrun is an explicit opt-in; aria-invalid alone does not block form submission.',
+				component: componentDocs(
+					'form-maxlength-progress',
+					`An ordinary textarea keeps native \`maxlength\` enforcement. The component adds a remaining count and milestone notifications.
+
+Type toward the limit, or use Controls to adjust the maximum and starting text. Enable \`overrun\` to keep typing beyond the limit; the field gains an invalid state, but this component does not block submission.
+
+The alternatives use a single-line input, authored output elements, and custom proximity milestones. Translated examples come last, with the language applied to the live example rather than the surrounding Docs.
+
+Without the enhancement, the textarea still has a label and its native limit.`,
+				),
 			},
 			source: {
 				transform: (_, context) => source(context.args, context.id),
@@ -49,7 +97,7 @@ const meta = preview.meta({
 			control: 'boolean',
 			description: 'Authors must use the exact attribute value overrun="true".',
 		},
-		language: { control: 'select', options: ['en', 'fr'] },
+		language: { control: 'select', options: ['en', 'fr', 'ar'] },
 		proximity: { control: false, table: { readonly: true } },
 	},
 	args: {
@@ -57,78 +105,72 @@ const meta = preview.meta({
 		value: '',
 		overrun: false,
 		language: 'en',
+		fieldType: 'textarea',
+		output: 'generated',
+		customMilestones: false,
 		onNotification: fn(),
 	},
 	render: (args, context) => {
-		const french = args.language === 'fr';
-		return workbench(
-			{
-				category: 'Forms',
-				title: 'Every character counts.',
-				description:
-					'Keep the native field. Add a useful count, then choose how the limit should behave.',
-				component: 'form-maxlength-progress',
-			},
-			html`
+		const text = translations[args.language];
+		const labels = text.attributes;
+		return html`
+			<main
+				class="workbench component-story"
+				aria-label="Maxlength progress example"
+			>
 				<section
 					class="example"
 					lang=${args.language}
-					aria-label="Live example"
+					dir=${args.language === 'ar' ? 'rtl' : 'ltr'}
+					aria-label=${args.language === 'ar' ? 'مثال تفاعلي' : args.language === 'fr' ? 'Exemple interactif' : 'Live example'}
 				>
 					<label for="${context.id}-message">
-						${french ? 'Description courte' : 'Short description'}
+						${args.fieldType === 'input' ? 'Session title' : text.field}
 					</label>
 					<p class="field-help" id="${context.id}-help">
-						${
-							french
-								? 'Présentez votre atelier en quelques mots.'
-								: 'Tell people what your workshop is about.'
-						}
+						${args.fieldType === 'input' ? 'Give your workshop a short title.' : text.help}
 					</p>
-					<textarea
-						id="${context.id}-message"
-						name="description"
-						maxlength=${args.maximum}
-						rows="4"
-						aria-describedby="${context.id}-help"
-						.value=${args.value}
-					></textarea>
+					${
+						args.fieldType === 'input'
+							? html`<input
+									id="${context.id}-message"
+									name="title"
+									type="text"
+									maxlength=${args.maximum}
+									aria-describedby="${context.id}-help"
+									.value=${args.value}
+								/>`
+							: html`<textarea
+									id="${context.id}-message"
+									name="description"
+									maxlength=${args.maximum}
+									rows="4"
+									aria-describedby="${context.id}-help"
+									.value=${args.value}
+								></textarea>`
+					}
+					${args.customMilestones ? html`<p class="field-help">The count is underlined at 50%, bold at 80%, and double-underlined at the limit.</p>` : nothing}
 					<form-maxlength-progress
 						for="${context.id}-message"
 						overrun=${args.overrun ? 'true' : nothing}
-						description=${french ? '{maxlength} caractères autorisés' : nothing}
-						label=${french ? '{remaining} caractères restants' : nothing}
-						label-one=${french ? '{remaining} caractère restant' : nothing}
-						overrun-label=${
-							french ? '{remaining} caractères au-delà de la limite.' : nothing
-						}
-						overrun-label-one=${
-							french ? '{remaining} caractère au-delà de la limite.' : nothing
-						}
-						limit-reached-label=${
-							french ? 'Limite de caractères atteinte' : nothing
-						}
-						limit-exceeded-label=${
-							french ? 'Limite de caractères dépassée' : nothing
-						}
+						counter=${args.output === 'counter' ? `${context.id}-count` : nothing}
+						progress=${args.output === 'progress' ? `${context.id}-progress` : nothing}
+						proximity-values=${args.customMilestones ? milestones : nothing}
+						description=${labels.description ?? nothing}
+						label=${labels.label ?? nothing}
+						label-one=${labels['label-one'] ?? nothing}
+						overrun-label=${labels['overrun-label'] ?? nothing}
+						overrun-label-one=${labels['overrun-label-one'] ?? nothing}
+						limit-reached-label=${labels['limit-reached-label'] ?? nothing}
+						limit-exceeded-label=${labels['limit-exceeded-label'] ?? nothing}
 						@form-maxlength-progress:notification=${args.onNotification}
-					></form-maxlength-progress>
+					>
+						${args.output === 'counter' ? html`<strong id="${context.id}-count"></strong>` : nothing}
+						${args.output === 'progress' ? html`<progress id="${context.id}-progress"></progress>` : nothing}
+					</form-maxlength-progress>
 				</section>
-				<aside class="reading-note" aria-label="What to try">
-					<h2>Try the edges</h2>
-					<p>
-						Type toward the limit and watch the count. In Controls, enable
-						<code>overrun</code> to keep typing beyond it. The field gains an
-						invalid state, but this component does not block submission.
-					</p>
-					<p>
-						Without the enhancement, the textarea still has a label and its
-						native limit. The French story translates the field, count, and
-						milestone notifications.
-					</p>
-				</aside>
-			`,
-		);
+			</main>
+		`;
 	},
 });
 
@@ -143,6 +185,61 @@ export const OverTheLimit = meta.story({
 		value: 'A practical workshop about making everyday forms easier to use.',
 	},
 });
+export const SingleLineInput = meta.story({
+	args: { fieldType: 'input', maximum: 60 },
+	parameters: {
+		docs: {
+			description: {
+				story:
+					'The same remaining count works with a native single-line input.',
+			},
+		},
+	},
+});
+export const AuthoredCounter = meta.story({
+	args: { output: 'counter' },
+	parameters: {
+		docs: {
+			description: {
+				story:
+					'Use `counter` to connect your own counter element. The component supplies its numeric text and accessible label.',
+			},
+		},
+	},
+});
+export const AuthoredProgress = meta.story({
+	args: { output: 'progress' },
+	parameters: {
+		docs: {
+			description: {
+				story:
+					'Use `progress` to connect a native progress element. Its value, maximum, and accessible label follow the field.',
+			},
+		},
+	},
+});
+export const CustomMilestones = meta.story({
+	args: { customMilestones: true, maximum: 40 },
+	parameters: {
+		docs: {
+			description: {
+				story:
+					'Set `proximity-values` to name your own stops. This example styles the resulting tokens without relying on color alone.',
+			},
+		},
+	},
+});
 export const FrenchLabels = meta.story({ args: { language: 'fr' } });
+export const ArabicLabels = meta.story({
+	args: { language: 'ar' },
+	parameters: {
+		docs: {
+			description: {
+				story:
+					'Arabic field labels, counts, and milestone messages in a right-to-left example. The surrounding documentation stays in English.',
+			},
+		},
+	},
+});
 
 export default meta;

@@ -11,6 +11,8 @@ of sibling checkouts and private workspace tooling.
 - Keep suggestion endpoints mocked and scoped to this site's directory.
 - Preserve authored, minimal HTML in the Code panel; don't serialize enhanced DOM.
 - Link to component references and demos rather than duplicating their manuals.
+- Keep component stories example-only. Put shared instructions and resource
+  links once in Docs, and retain iframe isolation between request scenarios.
 - Never describe Storybook as a genuine no-JavaScript test or automated axe
   results as proof of accessibility.
 - Add focused behavior tests before implementation. Run `npm run check`.
