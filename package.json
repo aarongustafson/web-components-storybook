@@ -31,7 +31,7 @@
 		"lit": "3.3.3",
 		"msw": "3.0.8",
 		"msw-storybook-addon": "3.0.3",
-		"prettier": "3.10.1",
+		"prettier": "3.10.2",
 		"serve": "14.2.8",
 		"storybook": "11.0.0",
 		"typescript": "7.0.2",
