@@ -42,6 +42,8 @@ because argument changes don't reach the isolated Docs examples. The
 `maximum` property remains read-only. Tabbed interface groups its example
 arguments under **Example setup**. Storybook event callbacks are hidden from
 the API tables; the component events remain documented.
+The responsive-fit tabs example uses a wider story container so its single-line
+labels can fit at desktop widths across system fonts.
 
 The catalog, Docs, and Storybook shell use paired `Canvas` and `CanvasText`
 system colors for reading surfaces, with `LinkText` for links. They follow the

@@ -4,7 +4,8 @@ import AxeBuilder from '@axe-core/playwright';
 test.beforeEach(async ({ page }) => {
 	await page.addInitScript(() => {
 		window.readyDatalists = new WeakSet();
-		document.addEventListener(
+		// Nested Docs frames can replace their Document during initialization.
+		window.addEventListener(
 			'dynamic-datalist:ready',
 			(event) => window.readyDatalists.add(event.target),
 			true,
@@ -20,13 +21,19 @@ async function openStory(page, id) {
 	await expect(page.locator('#storybook-root .workbench')).toBeVisible({
 		timeout: 15_000,
 	});
+	await waitForDatalists(page);
+}
+
+async function waitForDatalists(context) {
 	await expect
-		.poll(() =>
-			page
-				.locator('dynamic-datalist')
-				.evaluateAll((hosts) =>
-					hosts.every((host) => window.readyDatalists.has(host)),
-				),
+		.poll(
+			() =>
+				context
+					.locator('dynamic-datalist')
+					.evaluateAll((hosts) =>
+						hosts.every((host) => window.readyDatalists.has(host)),
+					),
+			{ timeout: 15_000 },
 		)
 		.toBe(true);
 }
@@ -278,7 +285,10 @@ test('Docs keeps different suggestion scenarios isolated', async ({ page }) => {
 	await page.goto('/?path=/docs/forms-dynamic-datalist--docs');
 	const docs = page.frameLocator('#storybook-preview-iframe');
 	await expect(docs.locator('iframe')).toHaveCount(8, { timeout: 15_000 });
+	await docs.locator('iframe').first().scrollIntoViewIfNeeded();
 	const suggestions = docs.frameLocator('iframe').first();
+	await expect(suggestions.getByLabel('City')).toBeVisible();
+	await waitForDatalists(suggestions);
 	await suggestions.getByLabel('City').pressSequentially('br');
 	await expect(suggestions.locator('datalist option')).toHaveText([
 		'Bristol',
@@ -288,6 +298,8 @@ test('Docs keeps different suggestion scenarios isolated', async ({ page }) => {
 		.locator('iframe[src*="--request-failure"]')
 		.scrollIntoViewIfNeeded();
 	const failure = docs.frameLocator('iframe[src*="--request-failure"]');
+	await expect(failure.getByLabel('City')).toBeVisible();
+	await waitForDatalists(failure);
 	await failure.getByLabel('City').pressSequentially('br');
 	await expect(failure.getByRole('status')).toContainText(
 		'Suggestions could not load',
@@ -548,29 +560,38 @@ test('tab configurations preserve section identity, position, and manual activat
 	);
 });
 
-test('responsive tabs fall back to linear content when labels no longer fit', async ({
-	page,
-}) => {
-	await page.setViewportSize({ width: 1300, height: 900 });
-	await openStory(page, 'navigation-tabbed-interface--responsive-fit');
-	await expect(page.locator('tabbed-interface')).toHaveAttribute(
-		'data-layout',
-		'tabs',
-	);
-	await page.setViewportSize({ width: 400, height: 900 });
-	await expect(page.locator('tabbed-interface')).toHaveAttribute(
-		'data-layout',
-		'linear',
-	);
-	await expect(
-		page.getByRole('heading', { name: 'Planning your journey to the studio' }),
-	).toBeVisible();
-	await page.setViewportSize({ width: 1300, height: 900 });
-	await expect(page.locator('tabbed-interface')).toHaveAttribute(
-		'data-layout',
-		'tabs',
-	);
-});
+for (const font of ['system', 'monospace']) {
+	test(`responsive tabs fall back to linear content when ${font} labels no longer fit`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1300, height: 900 });
+		await openStory(page, 'navigation-tabbed-interface--responsive-fit');
+		if (font === 'monospace') {
+			await page.addStyleTag({
+				content: '.responsive-tabs { font-family: monospace; }',
+			});
+		}
+		await expect(page.locator('tabbed-interface')).toHaveAttribute(
+			'data-layout',
+			'tabs',
+		);
+		await page.setViewportSize({ width: 400, height: 900 });
+		await expect(page.locator('tabbed-interface')).toHaveAttribute(
+			'data-layout',
+			'linear',
+		);
+		await expect(
+			page.getByRole('heading', {
+				name: 'Planning your journey to the studio',
+			}),
+		).toBeVisible();
+		await page.setViewportSize({ width: 1300, height: 900 });
+		await expect(page.locator('tabbed-interface')).toHaveAttribute(
+			'data-layout',
+			'tabs',
+		);
+	});
+}
 
 test('Arabic tabs preserve the component keyboard behavior in RTL', async ({
 	page,

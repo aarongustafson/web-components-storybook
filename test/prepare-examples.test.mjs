@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { prepareExamples } from '../scripts/prepare-examples.js';
+import { sourceCode } from '../adapter/component-examples.js';
 
 function fixture(t) {
 	const root = mkdtempSync(join(tmpdir(), 'storybook-examples-'));
@@ -68,6 +69,15 @@ function fixture(t) {
 	writeFileSync(join(component, 'examples/catalog.json'), JSON.stringify(data));
 	return { root, component, cwd: catalog, data };
 }
+
+test('JavaScript source without live behavior metadata remains display-only code', () => {
+	assert.equal(
+		sourceCode({
+			sources: [{ language: 'javascript', file: 'setup.js', code: 'setup();' }],
+		}),
+		'<script type="module">\nsetup();\n</script>',
+	);
+});
 
 test('preparation generates discoverable stories and copies only eligible component content', async (t) => {
 	const options = fixture(t);

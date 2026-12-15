@@ -8,7 +8,7 @@ export function sourceCode(example) {
 			if (source.language === 'css') return `<style>\n${source.code}\n</style>`;
 			if (source.language === 'javascript') {
 				const setup =
-					example.live.behavior?.file === source.file
+					example.live?.behavior?.file === source.file
 						? `\n${example.live.behavior.export}(document);`
 						: '';
 				return `<script type="module">\n${source.code}${setup}\n</script>`;

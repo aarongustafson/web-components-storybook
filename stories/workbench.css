@@ -37,6 +37,10 @@
 		padding: 1rem;
 	}
 
+	.component-story:has(.responsive-tabs) {
+		max-inline-size: 80rem;
+	}
+
 	.story-heading {
 		max-inline-size: 54rem;
 		margin-block-end: 2rem;
