@@ -19,8 +19,8 @@ const translations = {
 			'label-one': '{remaining} caractère restant',
 			'overrun-label': '{remaining} caractères au-delà de la limite.',
 			'overrun-label-one': '{remaining} caractère au-delà de la limite.',
-			'limit-reached-label': 'Limite de caractères atteinte',
-			'limit-exceeded-label': 'Limite de caractères dépassée',
+			'limit-reached-message': 'Limite de caractères atteinte',
+			'limit-exceeded-message': 'Limite de caractères dépassée',
 		},
 	},
 	ar: {
@@ -30,8 +30,8 @@ const translations = {
 			description: 'الحد الأقصى للأحرف: {maxlength}',
 			label: 'الأحرف المتبقية: {remaining}',
 			'overrun-label': 'الأحرف الزائدة عن الحد: {remaining}',
-			'limit-reached-label': 'تم بلوغ الحد الأقصى للأحرف',
-			'limit-exceeded-label': 'تم تجاوز الحد الأقصى للأحرف',
+			'limit-reached-message': 'تم بلوغ الحد الأقصى للأحرف',
+			'limit-exceeded-message': 'تم تجاوز الحد الأقصى للأحرف',
 		},
 	},
 };
@@ -45,8 +45,8 @@ function source(args, id) {
 		.join('');
 	const field =
 		args.fieldType === 'input'
-			? `<input id="${id}-message" type="text" maxlength="${args.maximum}" value="${escapeAttribute(args.value)}" />`
-			: `<textarea id="${id}-message" maxlength="${args.maximum}">${escapeAttribute(args.value)}</textarea>`;
+			? `<input id="${id}-message" type="text" maxlength="${args.fieldMaxlength}" value="${escapeAttribute(args.value)}" />`
+			: `<textarea id="${id}-message" maxlength="${args.fieldMaxlength}">${escapeAttribute(args.value)}</textarea>`;
 	const counter = args.output === 'counter';
 	const progress = args.output === 'progress';
 	return `<label for="${id}-message">${args.fieldType === 'input' ? 'Session title' : text.field}</label>
@@ -65,14 +65,29 @@ const meta = preview.meta({
 	component: 'form-maxlength-progress',
 	tags: ['autodocs'],
 	parameters: {
-		controls: { include: ['maximum', 'value', 'overrun', 'language'] },
+		controls: {
+			include: [
+				'fieldMaxlength',
+				'value',
+				'language',
+				'overrun',
+				'field',
+				'maximum',
+				'remaining',
+				'proximity',
+				'form-maxlength-progress:notification',
+			],
+		},
 		docs: {
+			controls: {
+				exclude: ['fieldMaxlength', 'value', 'language'],
+			},
 			description: {
 				component: componentDocs(
 					'form-maxlength-progress',
 					`An ordinary textarea keeps native \`maxlength\` enforcement. The component adds a remaining count and milestone notifications.
 
-Type toward the limit, or use Controls to adjust the maximum and starting text. Enable \`overrun\` to keep typing beyond the limit; the field gains an invalid state, but this component does not block submission.
+Type toward the limit, or open a story on its own to adjust the maximum and starting text in Controls. Enable \`overrun\` to keep typing beyond the limit; the field becomes invalid and normal validated submission is blocked until the value is within the limit.
 
 The alternatives use a single-line input, authored output elements, and custom proximity milestones. Translated examples come last, with the language applied to the live example rather than the surrounding Docs.
 
@@ -85,23 +100,42 @@ Without the enhancement, the textarea still has a label and its native limit.`,
 		},
 	},
 	argTypes: {
-		maximum: {
+		fieldMaxlength: {
 			control: { type: 'number', min: 1, max: 500, step: 1 },
 			description: "The native field's maxlength, not a component attribute.",
+			table: { category: 'Example setup' },
 		},
 		value: {
 			control: 'text',
-			description: "The example field's starting text.",
+			description:
+				"The native field's starting text, not a component property.",
+			table: { category: 'Example setup' },
 		},
 		overrun: {
 			control: 'boolean',
 			description: 'Authors must use the exact attribute value overrun="true".',
 		},
-		language: { control: 'select', options: ['en', 'fr', 'ar'] },
+		language: {
+			control: 'select',
+			options: ['en', 'fr', 'ar'],
+			description: "The surrounding example's language and translated labels.",
+			table: { category: 'Example setup' },
+		},
+		fieldType: { control: false, table: { disable: true } },
+		output: { control: false, table: { disable: true } },
+		customMilestones: { control: false, table: { disable: true } },
+		onNotification: { control: false, table: { disable: true } },
+		'form-maxlength-progress:notification-event': {
+			name: 'form-maxlength-progress:notification',
+			control: false,
+		},
+		field: { control: false, table: { readonly: true } },
+		maximum: { control: false, table: { readonly: true } },
+		remaining: { control: false, table: { readonly: true } },
 		proximity: { control: false, table: { readonly: true } },
 	},
 	args: {
-		maximum: 120,
+		fieldMaxlength: 120,
 		value: '',
 		overrun: false,
 		language: 'en',
@@ -136,14 +170,14 @@ Without the enhancement, the textarea still has a label and its native limit.`,
 									id="${context.id}-message"
 									name="title"
 									type="text"
-									maxlength=${args.maximum}
+									maxlength=${args.fieldMaxlength}
 									aria-describedby="${context.id}-help"
 									.value=${args.value}
 								/>`
 							: html`<textarea
 									id="${context.id}-message"
 									name="description"
-									maxlength=${args.maximum}
+									maxlength=${args.fieldMaxlength}
 									rows="4"
 									aria-describedby="${context.id}-help"
 									.value=${args.value}
@@ -161,8 +195,8 @@ Without the enhancement, the textarea still has a label and its native limit.`,
 						label-one=${labels['label-one'] ?? nothing}
 						overrun-label=${labels['overrun-label'] ?? nothing}
 						overrun-label-one=${labels['overrun-label-one'] ?? nothing}
-						limit-reached-label=${labels['limit-reached-label'] ?? nothing}
-						limit-exceeded-label=${labels['limit-exceeded-label'] ?? nothing}
+						limit-reached-message=${labels['limit-reached-message'] ?? nothing}
+						limit-exceeded-message=${labels['limit-exceeded-message'] ?? nothing}
 						@form-maxlength-progress:notification=${args.onNotification}
 					>
 						${args.output === 'counter' ? html`<strong id="${context.id}-count"></strong>` : nothing}
@@ -176,17 +210,17 @@ Without the enhancement, the textarea still has a label and its native limit.`,
 
 export const Default = meta.story({});
 export const ApproachingTheLimit = meta.story({
-	args: { maximum: 40, value: 'A hands-on introduction to forms.' },
+	args: { fieldMaxlength: 40, value: 'A hands-on introduction to forms.' },
 });
 export const OverTheLimit = meta.story({
 	args: {
-		maximum: 40,
+		fieldMaxlength: 40,
 		overrun: true,
 		value: 'A practical workshop about making everyday forms easier to use.',
 	},
 });
 export const SingleLineInput = meta.story({
-	args: { fieldType: 'input', maximum: 60 },
+	args: { fieldType: 'input', fieldMaxlength: 60 },
 	parameters: {
 		docs: {
 			description: {
@@ -219,7 +253,7 @@ export const AuthoredProgress = meta.story({
 	},
 });
 export const CustomMilestones = meta.story({
-	args: { customMilestones: true, maximum: 40 },
+	args: { customMilestones: true, fieldMaxlength: 40 },
 	parameters: {
 		docs: {
 			description: {

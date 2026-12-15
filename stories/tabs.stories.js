@@ -75,6 +75,10 @@ const meta = preview.meta({
 				'autoActivate',
 				'defaultTab',
 				'tablistAfter',
+				'language',
+				'longLabels',
+				'layout',
+				'tabbed-interface:change',
 			],
 		},
 		docs: {
@@ -133,6 +137,22 @@ ${
 			description: 'Zero-based opening section, or the location heading ID.',
 		},
 		layout: { control: false, table: { readonly: true } },
+		language: {
+			control: 'select',
+			options: ['en', 'ar'],
+			description: "The surrounding example's language and translated content.",
+			table: { category: 'Example setup' },
+		},
+		longLabels: {
+			control: 'boolean',
+			description: 'Use longer authored headings and single-line tab styling.',
+			table: { category: 'Example setup' },
+		},
+		onChange: { control: false, table: { disable: true } },
+		'tabbed-interface:change-event': {
+			name: 'tabbed-interface:change',
+			control: false,
+		},
 	},
 	args: {
 		presentation: 'auto',

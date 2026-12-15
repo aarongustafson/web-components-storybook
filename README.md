@@ -33,6 +33,28 @@ last. Arabic examples translate the live content and use right-to-left layout
 without changing the surrounding English documentation.
 CSS shadow parts have a separate, read-only reference in Docs. They aren't
 configuration controls; use the displayed `::part()` selectors in your CSS.
+The datalist API table excludes example-only arguments: the language belongs
+to the surrounding markup, and the starting value belongs to the native input.
+In isolated maxlength stories, **Example setup** controls edit the native field
+and surrounding markup, not component properties. They are omitted from Docs
+because argument changes don't reach the isolated Docs examples. The
+`fieldMaxlength` control edits the native field's `maxlength`; the component's
+`maximum` property remains read-only. Tabbed interface groups its example
+arguments under **Example setup**. Storybook event callbacks are hidden from
+the API tables; the component events remain documented.
+
+The catalog, Docs, and Storybook shell use paired `Canvas` and `CanvasText`
+system colors for reading surfaces, with `LinkText` for links. They follow the
+browser's light, dark, and forced-colors settings rather than a fixed palette.
+Storybook's JavaScript theme API requires RGB values, so the shell and Docs
+resolve their palette from those system colors when the page loads. Reload
+after changing system appearance to refresh that palette and syntax highlighting.
+The toolbar's background selector also sets the live examples' color scheme,
+so text, fields, and component surfaces follow the selected light or dark
+background. Reset background returns the examples to your system preference;
+the surrounding Docs and sidebar keep their system theme.
+Storybook rerenders Docs examples when you change backgrounds, resetting their
+local interactions.
 
 ## Run locally
 
@@ -85,8 +107,9 @@ The test runner owns its static server and refuses to reuse another process.
 ## How the catalog is maintained
 
 This is a standalone application, not a monorepo or an npm package to publish.
-It installs exact, published component versions. It doesn't read sibling
-repositories or depend on the private workspace. Lit renders story templates
+By default, it installs exact, published component versions. It doesn't read
+sibling repositories unless the explicit local pilot below is selected, and it
+doesn't depend on the private workspace. Lit renders story templates
 only; the components themselves remain independent.
 
 Stories use Storybook's CSF Next API. Configuration lives in `.storybook/`;
@@ -103,7 +126,108 @@ worker with `npx msw init public --save`.
 Dependabot proposes dependency and Actions updates through pull requests.
 Storybook dependencies are grouped so they can be updated together. Keep the
 component references, stories, and tests aligned when reviewing an update.
-A local-source override is deliberately outside this pilot.
+
+### Component-owned examples pilot
+
+The maxlength repository now builds its static demo pages and a versioned
+`examples/catalog.json` from the same HTML, metadata, styles, and behavior files.
+The adapter consumes that catalog and generates ordinary CSF story exports under
+**Component examples / Maxlength progress**. Existing stories and their URLs
+remain unchanged for comparison. Translations are last.
+
+The current published maxlength package does not contain this new catalog yet.
+To try the local checkout, first build and check its examples:
+
+```sh
+cd ../form-maxlength-progress
+npm run examples:build
+npm run examples:check
+cd ../web-components-storybook
+STORYBOOK_MAXLENGTH_ROOT=../form-maxlength-progress npm run storybook
+```
+
+Open the **Component examples** group. The override selects runtime code, API
+manifest, and compiled examples from the same checkout; an invalid local path
+or mismatched catalog version fails rather than falling back to npm.
+
+For a complete local-mode check:
+
+```sh
+STORYBOOK_MAXLENGTH_ROOT=../form-maxlength-progress npm run check
+```
+
+Without either enrollment variable, preparation reports that no catalogs are
+enrolled, removes this pilot's generated files, and retains handwritten stories.
+It does not search installed packages or sibling checkouts for catalogs.
+
+To enroll the installed maxlength package, set `STORYBOOK_MAXLENGTH_CATALOG` to
+its agreed catalog path relative to the installed package root. The current
+published package does not include a catalog; use local mode until a package
+release explicitly supplies one. A selected catalog that is missing, outside
+the package, or version-mismatched fails preparation without replacing existing
+generated stories. The same catalog-path override can be used with a local root.
+No release or automatic sibling discovery is required to try local mode.
+
+`prestorybook` and `prebuild` run `examples:prepare`. Generated files under
+`stories/generated/` are ignored; edit the component's sources instead.
+After editing examples, rebuild them and restart Storybook, or rerun
+`examples:prepare` while the development server is running. This pilot does not
+watch sibling source files or build them automatically.
+
+The fixed examples intentionally have no interactive Controls. Storybook's
+native Code panel and Docs source blocks show the combined authored source,
+preserving file selections without serializing the enhanced DOM. Source viewing,
+syntax highlighting, and copying use Storybook's built-in UI; the live example
+does not add a separate source viewer.
+Behavior modules are imported using `behaviorPath`, resolved against the
+component's generated `demo/` base, not copied from the catalog's `behavior` text.
+Each example can name its own module export through `live.behavior.export`.
+Modules mount against the example root after markup exists and clean up before
+remounting or disposal. Missing modules and paths outside the component are
+errors.
+Only trusted, build-generated component HTML enters the static-markup renderer;
+reader-supplied values must continue using safe Lit bindings.
+
+The pilot supports inline maxlength examples. Eligible document contexts and
+catalogs declaring assets are rejected until public-file URL mapping and
+document rendering are implemented and validated. Examples marked
+`storybook: false` remain excluded, including the document pilots and CDN
+registration demonstrations. Generic control mappings and migration of the
+other components are not implemented.
+
+The current maxlength catalog location is a pilot-specific convention, not a
+promise that other packages publish the same path or provide an npm catalog
+export. Discovery for additional components requires explicit enrollment.
+
+### Update the components
+
+Check the npm `latest` releases without changing files:
+
+```sh
+npm run components:sync -- --check
+```
+
+The check exits nonzero when updates are available. To install them:
+
+```sh
+npm run components:sync
+npm run check
+```
+
+The Node script selects this catalog's `@aarongustafson/*` development
+dependencies, resolves all versions before installing, and preserves exact
+pins in `package.json` and the lockfile. It refuses deprecated releases and
+reports registry or installation failures. Installation skips lifecycle scripts.
+It doesn't update Storybook or other tooling, publish packages, or commit files.
+Updates can include major versions; review their APIs and run the checks before
+merging. Failed validation leaves the updated files available for inspection.
+
+The current component pins are maxlength progress 1.3.0, tabbed interface
+3.3.0, and dynamic datalist 3.1.0. The catalog uses the preferred maxlength
+`limit-reached-message` and `limit-exceeded-message` attributes; the older
+`*-label` spellings remain supported upstream. Overrun now participates in native
+constraint validation. Tabbed interface's deprecated `fixed-tabs` API isn't
+used here; the stories use `presentation` instead.
 
 ## GitHub Pages
 

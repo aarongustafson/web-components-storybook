@@ -3,7 +3,10 @@ import addonDocs from '@storybook/addon-docs';
 import addonA11y from '@storybook/addon-a11y';
 import addonMsw from 'msw-storybook-addon';
 import { setupWorker } from 'msw/browser';
+import { html } from 'lit';
 import DocsPage from './DocsPage.mdx';
+import DocsContainer from './DocsContainer.jsx';
+import theme, { previewColorScheme } from './theme.js';
 import '../stories/workbench.css';
 
 export default definePreview({
@@ -26,10 +29,25 @@ export default definePreview({
 			return worker;
 		}),
 	],
+	decorators: [
+		(story, { globals }) => {
+			const scheme =
+				previewColorScheme(globals.backgrounds?.value) ?? 'inherit';
+			return html`
+				<div
+					style="color-scheme: ${scheme}; color: CanvasText; background: Canvas"
+				>
+					${story()}
+				</div>
+			`;
+		},
+	],
 	parameters: {
 		layout: 'fullscreen',
 		controls: { expanded: true },
 		docs: {
+			theme,
+			container: DocsContainer,
 			page: DocsPage,
 			codePanel: true,
 			source: { type: 'dynamic', language: 'html' },

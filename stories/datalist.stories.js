@@ -26,6 +26,13 @@ The alternatives load initial suggestions with \`bootstrap\`, change the query p
 			},
 		},
 	},
+	argTypes: {
+		language: { control: false, table: { disable: true } },
+		value: { control: false, table: { disable: true } },
+		queryKey: { control: false, table: { disable: true } },
+		onUpdate: { control: false, table: { disable: true } },
+		onError: { control: false, table: { disable: true } },
+	},
 	args: {
 		onUpdate: fn(),
 		onError: fn(),

@@ -4,6 +4,16 @@ This is a Storybook application, not a component package. Keep it independent
 of sibling checkouts and private workspace tooling.
 
 - Use published component packages, exact dependency versions, and the lockfile.
+- The maxlength example pilot has an explicit `STORYBOOK_MAXLENGTH_ROOT` local
+  override. Use it for runtime, manifest, and compiled examples together; never
+  silently read sibling checkouts. Normal builds remain published-package-only.
+- Component-owned content enters through its versioned example catalog. Edit
+  those example sources at the component, rebuild, and rerun `examples:prepare`;
+  never edit ignored generated story files.
+- Catalog consumption is opt-in. With no enrollment variables, retain handwritten
+  stories only. An explicit `STORYBOOK_MAXLENGTH_CATALOG` selects a package-relative
+  catalog path; it is not a universal npm export convention. Missing enrolled
+  catalogs must fail with actionable diagnostics, not silently disable stories.
 - Work through feature branches and pull requests.
 - Don't modify component runtime code here. Report defects upstream.
 - Keep examples HTML-first, labeled, keyboard-operable, and translatable.

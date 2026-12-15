@@ -1,6 +1,17 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
+test.beforeEach(async ({ page }) => {
+	await page.addInitScript(() => {
+		window.readyDatalists = new WeakSet();
+		document.addEventListener(
+			'dynamic-datalist:ready',
+			(event) => window.readyDatalists.add(event.target),
+			true,
+		);
+	});
+});
+
 async function openStory(page, id) {
 	// Playwright owns the axe run; don't race the addon's automatic scan.
 	await page.goto(
@@ -9,6 +20,15 @@ async function openStory(page, id) {
 	await expect(page.locator('#storybook-root .workbench')).toBeVisible({
 		timeout: 15_000,
 	});
+	await expect
+		.poll(() =>
+			page
+				.locator('dynamic-datalist')
+				.evaluateAll((hosts) =>
+					hosts.every((host) => window.readyDatalists.has(host)),
+				),
+		)
+		.toBe(true);
 }
 
 test('the welcome cards open stories in the full workbench', async ({
@@ -38,7 +58,12 @@ test('Controls update the real field and Code shows authored HTML', async ({
 	await expect(
 		page.getByRole('progressbar', { name: 'Content is loading...' }),
 	).toBeHidden();
-	const maximum = page.getByRole('spinbutton');
+	const maximum = page
+		.getByRole('row')
+		.filter({
+			has: page.getByRole('cell', { name: 'fieldMaxlength', exact: true }),
+		})
+		.getByRole('spinbutton');
 	await expect(maximum).toHaveValue('120');
 	await maximum.fill('40');
 	await maximum.press('Tab');
@@ -46,6 +71,13 @@ test('Controls update the real field and Code shows authored HTML', async ({
 		'maxlength',
 		'40',
 	);
+	await expect
+		.poll(() =>
+			preview
+				.locator('form-maxlength-progress')
+				.evaluate((host) => host.maximum),
+		)
+		.toBe(40);
 	await page.getByRole('tab', { name: 'Code', exact: true }).click();
 	const code = page.getByRole('tabpanel', { name: 'Code', exact: true });
 	await expect(code).toContainText('maxlength="40"');
@@ -54,6 +86,90 @@ test('Controls update the real field and Code shows authored HTML', async ({
 		'data-form-maxlength-progress-generated',
 	);
 });
+
+test('maxlength Docs omits example setup and preserves the component API', async ({
+	page,
+}) => {
+	await page.goto('/?path=/docs/forms-maxlength-progress--docs');
+	const table = page
+		.frameLocator('#storybook-preview-iframe')
+		.getByRole('table')
+		.first();
+	const maximum = table.getByRole('row').filter({
+		has: page.getByRole('cell', { name: 'maximum', exact: true }),
+	});
+	await expect(maximum).toBeVisible({ timeout: 15_000 });
+	await expect(maximum.getByRole('spinbutton')).toHaveCount(0);
+	await expect(maximum.getByRole('button', { name: /Set/ })).toHaveCount(0);
+	for (const name of [
+		'fieldMaxlength',
+		'value',
+		'language',
+		'fieldType',
+		'output',
+		'customMilestones',
+		'onNotification',
+	]) {
+		await expect(table.getByRole('cell', { name, exact: true })).toHaveCount(0);
+	}
+	await expect(
+		table.getByRole('button', { name: /Example setup/ }),
+	).toHaveCount(0);
+	await expect(
+		table.getByRole('cell', {
+			name: 'form-maxlength-progress:notification',
+			exact: true,
+		}),
+	).toBeVisible();
+});
+
+for (const [component, exampleArgs, state, event, callback] of [
+	[
+		'navigation-tabbed-interface',
+		['language', 'longLabels'],
+		'layout',
+		'tabbed-interface:change',
+		'onChange',
+	],
+]) {
+	test(`${component} Docs distinguishes example setup from the component API`, async ({
+		page,
+	}) => {
+		await page.goto(`/?path=/docs/${component}--docs`);
+		const docs = page.frameLocator('#storybook-preview-iframe');
+		const table = docs.getByRole('table').first();
+		const setup = table
+			.getByRole('button', { name: 'Hide Example setup items' })
+			.first();
+		await expect(setup).toBeVisible({ timeout: 15_000 });
+		const names = table.locator('tr > td:first-child');
+		for (const name of exampleArgs) {
+			await expect(
+				names.filter({ hasText: new RegExp(`^${name}$`) }),
+			).toBeVisible();
+		}
+		for (const name of [callback, 'fieldType', 'output', 'customMilestones']) {
+			await expect(
+				names.filter({ hasText: new RegExp(`^${name}$`) }),
+			).toHaveCount(0);
+		}
+		await expect(names.filter({ hasText: event })).toBeVisible();
+		const stateRow = table.getByRole('row').filter({
+			has: page.getByRole('cell', { name: state, exact: true }),
+		});
+		await expect(stateRow).toBeVisible();
+		await expect(stateRow.getByRole('spinbutton')).toHaveCount(0);
+		await expect(stateRow.getByRole('textbox')).toHaveCount(0);
+		await expect(stateRow.getByRole('button', { name: /Set/ })).toHaveCount(0);
+		await setup.click();
+		for (const name of exampleArgs) {
+			await expect(
+				names.filter({ hasText: new RegExp(`^${name}$`) }),
+			).toBeHidden();
+		}
+		await expect(stateRow).toBeVisible();
+	});
+}
 
 for (const [component, stories] of [
 	['forms-maxlength-progress', 9],
@@ -134,6 +250,30 @@ test('tabbed interface Docs lists all CSS parts separately from configuration', 
 	).toHaveValue('auto');
 });
 
+test('datalist Docs separates component APIs from example arguments', async ({
+	page,
+}) => {
+	await page.goto('/?path=/docs/forms-dynamic-datalist--docs');
+	const docs = page.frameLocator('#storybook-preview-iframe');
+	const table = docs.getByRole('table').first();
+	await expect(
+		table.getByRole('cell', { name: 'endpoint', exact: true }),
+	).toBeVisible({ timeout: 15_000 });
+	for (const name of ['language', 'value', 'queryKey', 'onUpdate', 'onError']) {
+		await expect(table.getByRole('cell', { name, exact: true })).toHaveCount(0);
+	}
+	for (const name of ['method', 'key', 'bootstrap']) {
+		await expect(
+			table
+				.locator('tr > td:first-child')
+				.filter({ hasText: new RegExp(`^${name}$`) }),
+		).toHaveCount(1);
+	}
+	await expect(
+		table.getByRole('cell', { name: 'dynamic-datalist:update', exact: true }),
+	).toHaveCount(1);
+});
+
 test('Docs keeps different suggestion scenarios isolated', async ({ page }) => {
 	await page.goto('/?path=/docs/forms-dynamic-datalist--docs');
 	const docs = page.frameLocator('#storybook-preview-iframe');
@@ -175,8 +315,12 @@ test('overrun shows an invalid state and recovers without truncation', async ({
 	const field = page.getByLabel('Short description');
 	await expect(field).toHaveAttribute('aria-invalid', 'true');
 	await expect(field).not.toHaveAttribute('maxlength');
+	expect(await field.evaluate((element) => element.checkValidity())).toBe(
+		false,
+	);
 	await field.fill('Short again.');
 	await expect(field).not.toHaveAttribute('aria-invalid');
+	expect(await field.evaluate((element) => element.checkValidity())).toBe(true);
 });
 
 test('translated counter labels inherit the example language', async ({
@@ -192,7 +336,7 @@ test('translated counter labels inherit the example language', async ({
 
 test('French labels also cover the opt-in overrun state', async ({ page }) => {
 	await page.goto(
-		'/iframe.html?id=forms-maxlength-progress--french-labels&viewMode=story&args=overrun:true;maximum:5;value:Bonjour',
+		'/iframe.html?id=forms-maxlength-progress--french-labels&viewMode=story&args=overrun:true;fieldMaxlength:5;value:Bonjour',
 	);
 	await expect(page.getByLabel('Description courte')).toHaveAttribute(
 		'aria-invalid',
@@ -341,9 +485,22 @@ test('maxlength Arabic example translates counts and milestone messages', async 
 		page.locator('[data-form-maxlength-progress-generated-counter]'),
 	).toContainText('متبقي');
 	await expect(page.locator('form-maxlength-progress')).toHaveAttribute(
-		'limit-reached-label',
+		'limit-reached-message',
 		'تم بلوغ الحد الأقصى للأحرف',
 	);
+	const messages = await input.evaluate((field) => {
+		const messages = [];
+		const host = document.querySelector('form-maxlength-progress');
+		host.addEventListener(
+			'form-maxlength-progress:notification',
+			(event) => messages.push(event.detail.message),
+			{ once: true },
+		);
+		field.value = 'ب'.repeat(120);
+		field.dispatchEvent(new Event('input', { bubbles: true }));
+		return messages;
+	});
+	expect(messages).toEqual(['تم بلوغ الحد الأقصى للأحرف']);
 });
 
 test('tab configurations preserve section identity, position, and manual activation', async ({
