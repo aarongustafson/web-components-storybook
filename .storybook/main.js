@@ -36,6 +36,14 @@ export default {
 			resolve: {
 				...config.resolve,
 				alias: [
+					...enrollments.map((entry) => ({
+						find: `${entry.package}/define.js`,
+						replacement: resolve(entry.runtimeRoot, entry.registrationExport),
+					})),
+					...enrollments.map((entry) => ({
+						find: `${entry.package}/custom-elements.json`,
+						replacement: resolve(entry.runtimeRoot, entry.cemPath),
+					})),
 					...(Array.isArray(config.resolve?.alias)
 						? config.resolve.alias
 						: Object.entries(config.resolve?.alias ?? {}).map(

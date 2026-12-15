@@ -155,17 +155,31 @@ async function prepareComponent(entry, generated) {
 			behaviorImport(example, component, entry.demoBase, generated, index),
 		),
 	);
-	const repository =
-		catalog.repository ??
-		(entry.name === 'form-maxlength-progress'
-			? 'aarongustafson/form-maxlength-progress'
-			: undefined);
+	let repository = catalog.repository;
+	if (repository === undefined && pkg.repository !== undefined) {
+		const declared =
+			typeof pkg.repository === 'string' ? pkg.repository : pkg.repository?.url;
+		repository =
+			typeof declared === 'string'
+				? declared
+						.replace(/^git\+/, '')
+						.replace(
+							/^(?:(?:https?|git):\/\/github\.com\/|ssh:\/\/git@github\.com\/|git@github\.com:|github:)/,
+							'',
+						)
+						.replace(/\/$/, '')
+						.replace(/\.git$/, '')
+				: null;
+	}
+	if (repository === undefined && entry.name === 'form-maxlength-progress') {
+		repository = 'aarongustafson/form-maxlength-progress';
+	}
 	if (
 		typeof repository !== 'string' ||
 		!/^[\w.-]+\/[\w.-]+$/.test(repository)
 	) {
 		throw new Error(
-			`Invalid or missing repository in the catalog for ${entry.name}; rebuild the component examples.`,
+			`Invalid or missing GitHub repository metadata for ${entry.name}; provide catalog.repository or package.json repository metadata.`,
 		);
 	}
 	const key =

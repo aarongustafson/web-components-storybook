@@ -3,13 +3,13 @@ import { fn } from 'storybook/test';
 import '@aarongustafson/tabbed-interface/define.js';
 import preview from '../.storybook/preview.js';
 import { componentDocs, escapeAttribute } from './workbench.js';
-import manifest from '../node_modules/@aarongustafson/tabbed-interface/custom-elements.json';
+import manifest from '@aarongustafson/tabbed-interface/custom-elements.json';
 
 const declaration = manifest.modules
 	.flatMap((module) => module.declarations ?? [])
 	.find((entry) => entry.tagName === 'tabbed-interface');
 if (!declaration) {
-	throw new Error('The installed manifest does not describe tabbed-interface.');
+	throw new Error('The selected manifest does not describe tabbed-interface.');
 }
 
 // Storybook 11 uses "-part" arg keys; distinguish styling hooks from settings.

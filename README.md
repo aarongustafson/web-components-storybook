@@ -217,7 +217,8 @@ Missing runtime, catalog, demo directory, or CEM files, escaping paths, identity
 or version mismatches, and duplicate enrollment fail explicitly. Don't enroll
 maxlength through both the config and its legacy environment variables.
 Removing an entry removes its generated stories on the next preparation.
-An empty `components` array disables catalog enrollment.
+An empty `components` array adds no config-based enrollment; unset legacy
+variables too to disable all catalogs.
 
 Catalog `publicFiles` is the producer's Pages allowlist, not a request to copy
 files into Storybook. Legacy inline catalogs without it remain supported.
@@ -226,6 +227,8 @@ the adapter doesn't copy a checkout or stage a public directory. Pages staging,
 npm package `files`, and package exports are separate contracts. Before using a
 packed component, verify that its catalog, referenced behavior modules, runtime,
 and CEM are actually included; a working local checkout doesn't prove that.
+Older catalogs can omit `repository`; their README links use the GitHub
+repository metadata in `package.json`.
 The [starter's example guide](https://github.com/aarongustafson/web-component-starter/blob/9ce686b/examples/README.md)
 owns the producer contract.
 

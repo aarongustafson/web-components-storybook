@@ -12,6 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { build } from 'vite';
 import { prepareExamples } from '../scripts/prepare-examples.js';
 import { sourceCode } from '../adapter/component-examples.js';
 
@@ -443,12 +444,7 @@ test('removing explicit enrollment removes only adapter-owned generated files', 
 	assert.equal(readFileSync(join(generated, 'unrelated.js'), 'utf8'), 'keep');
 });
 
-test('Storybook selects configured runtime and CEM roots together', async (t) => {
-	const options = fixture(t);
-	const enrollmentPath = saveEnrollment(options, [
-		enrollment({ cemPath: 'api.json' }),
-	]);
-	writeFileSync(join(options.component, 'api.json'), '{"modules": []}');
+async function configuredStorybook(t, enrollmentPath) {
 	const previous = Object.fromEntries(
 		[
 			'STORYBOOK_EXAMPLES_CONFIG',
@@ -465,8 +461,20 @@ test('Storybook selects configured runtime and CEM roots together', async (t) =>
 			else process.env[name] = value;
 		}
 	});
-	const { default: config } =
-		await import('../.storybook/main.js?explicit-enrollment');
+	return (
+		await import(
+			`../.storybook/main.js?config=${encodeURIComponent(enrollmentPath)}`
+		)
+	).default;
+}
+
+test('Storybook selects configured runtime and CEM roots together', async (t) => {
+	const options = fixture(t);
+	const enrollmentPath = saveEnrollment(options, [
+		enrollment({ cemPath: 'api.json' }),
+	]);
+	writeFileSync(join(options.component, 'api.json'), '{"modules": []}');
+	const config = await configuredStorybook(t, enrollmentPath);
 	assert.equal(
 		config.framework.options.customElementsManifest[0],
 		join(options.component, 'api.json'),
@@ -479,6 +487,115 @@ test('Storybook selects configured runtime and CEM roots together', async (t) =>
 				alias.replacement === options.component,
 		),
 	);
+});
+
+test('handwritten registration and CEM imports build from the enrolled entry points', async (t) => {
+	const options = fixture(t);
+	const enrollmentPath = saveEnrollment(options, [
+		enrollment({ registrationExport: './register.js', cemPath: 'api.json' }),
+	]);
+	rmSync(join(options.component, 'define.js'));
+	writeFileSync(
+		join(options.component, 'register.js'),
+		"export const registration = 'enrolled-runtime';\n",
+	);
+	writeFileSync(
+		join(options.component, 'api.json'),
+		JSON.stringify({
+			modules: [
+				{
+					declarations: [
+						{
+							tagName: 'form-maxlength-progress',
+							cssParts: [{ name: 'counter', description: 'Enrolled CSS part' }],
+						},
+					],
+				},
+			],
+		}),
+	);
+	options.data.component.registrationExport = './register.js';
+	writeFileSync(
+		join(options.component, 'examples/catalog.json'),
+		JSON.stringify(options.data),
+	);
+	const entry = join(options.cwd, 'probe.js');
+	writeFileSync(
+		entry,
+		`
+import { registration } from '@aarongustafson/form-maxlength-progress/define.js';
+import manifest from '@aarongustafson/form-maxlength-progress/custom-elements.json';
+export { registration, manifest };
+`,
+	);
+	const config = await configuredStorybook(t, enrollmentPath);
+	const vite = await config.viteFinal({});
+	const result = await build({
+		...vite,
+		configFile: false,
+		root: options.cwd,
+		logLevel: 'silent',
+		build: { write: false, lib: { entry, formats: ['es'] } },
+	});
+	const chunk = (Array.isArray(result) ? result : [result])
+		.flatMap((result) => result.output)
+		.find((file) => file.type === 'chunk' && file.isEntry);
+	const module = await import(
+		`data:text/javascript;base64,${Buffer.from(chunk.code).toString('base64')}`
+	);
+	assert.equal(module.registration, 'enrolled-runtime');
+	assert.equal(
+		module.manifest.modules[0]?.declarations[0]?.cssParts[0]?.description,
+		'Enrolled CSS part',
+	);
+});
+
+test('catalogs without repository use explicit package repository metadata for their README links', async (t) => {
+	const options = fixture(t);
+	delete options.data.repository;
+	options.data.component.package = '@aarongustafson/dynamic-datalist';
+	options.data.component.tagName = 'dynamic-datalist';
+	options.data.examples[0].description = 'Read ../README.md';
+	writeFileSync(
+		join(options.component, 'examples/catalog.json'),
+		JSON.stringify(options.data),
+	);
+	const enrollmentPath = saveEnrollment(options, [
+		enrollment({
+			name: 'dynamic-datalist',
+			package: '@aarongustafson/dynamic-datalist',
+			title: 'Component examples/Dynamic datalist',
+		}),
+	]);
+	for (const repository of [
+		{ type: 'git', url: 'git+https://github.com/example-owner/reference.git' },
+		'https://github.com/example-owner/reference',
+	]) {
+		writeFileSync(
+			join(options.component, 'package.json'),
+			JSON.stringify({
+				name: options.data.component.package,
+				version: options.data.component.version,
+				repository,
+			}),
+		);
+		await prepareExamples({ cwd: options.cwd, enrollmentPath });
+		const generated = join(options.cwd, 'stories/generated');
+		assert.match(
+			readFileSync(
+				join(generated, 'examples-dynamic-datalist.stories.js'),
+				'utf8',
+			),
+			/github\.com\/example-owner\/reference#readme/,
+		);
+		assert.match(
+			readFileSync(
+				join(generated, 'examples-dynamic-datalist-data.js'),
+				'utf8',
+			),
+			/github\.com\/example-owner\/reference\/blob\/main\/README\.md/,
+		);
+	}
 });
 
 test('malformed explicit enrollment fails with configuration diagnostics', async (t) => {
