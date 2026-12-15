@@ -5,28 +5,21 @@ import {
 	unlink,
 	realpath,
 	stat,
+	readdir,
 } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { resolve, relative, isAbsolute, sep } from 'node:path';
+import { resolve, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { format } from 'prettier';
+import {
+	componentPath,
+	requireContained,
+	readExampleEnrollments,
+} from './example-enrollment.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const packageName = '@aarongustafson/form-maxlength-progress';
 
-function requireContained(root, file, label = 'Behavior module') {
-	const path = relative(root, file);
-	if (
-		!path ||
-		path === '..' ||
-		path.startsWith(`..${sep}`) ||
-		isAbsolute(path)
-	) {
-		throw new Error(`${label} is outside the component: ${file}`);
-	}
-}
-
-async function behaviorImport(example, component, generated, index) {
+async function behaviorImport(example, component, demoBase, generated, index) {
 	const behavior = example.live?.behavior;
 	if (!behavior && !example.behaviorPath && example.behavior == null) return;
 	if (
@@ -43,7 +36,7 @@ async function behaviorImport(example, component, generated, index) {
 	}
 	const url = new URL(
 		example.behaviorPath,
-		pathToFileURL(resolve(component, 'demo') + sep),
+		pathToFileURL(resolve(component, demoBase) + sep),
 	);
 	if (url.search || url.hash) {
 		throw new Error(
@@ -51,48 +44,41 @@ async function behaviorImport(example, component, generated, index) {
 		);
 	}
 	const file = fileURLToPath(url);
-	requireContained(component, file);
+	requireContained(component, file, 'Behavior module');
 	if (!existsSync(file) || !(await stat(file)).isFile()) {
 		throw new Error(
 			`Behavior module is missing for ${example.id}: ${file}. Build the component examples first.`,
 		);
 	}
-	requireContained(await realpath(component), await realpath(file));
+	requireContained(
+		await realpath(component),
+		await realpath(file),
+		'Behavior module',
+	);
 	const modulePath = relative(generated, file).split(sep).join('/');
 	return `import { ${behavior.export} as mount${index} } from ${JSON.stringify(modulePath.startsWith('./') || modulePath.startsWith('../') ? modulePath : `./${modulePath}`)};`;
 }
 
-export async function prepareExamples({
-	cwd = root,
-	componentRoot,
-	catalogPath,
-} = {}) {
-	const local = componentRoot !== undefined;
-	if (local && (typeof componentRoot !== 'string' || !componentRoot.trim())) {
-		throw new Error('The explicit local component root must be nonempty.');
+async function validateInput(component, path, label, directory = false) {
+	const file = componentPath(component, path, label);
+	if (
+		!existsSync(file) ||
+		!(directory
+			? (await stat(file)).isDirectory()
+			: (await stat(file)).isFile())
+	) {
+		throw new Error(
+			`${label} is missing or not a ${directory ? 'directory' : 'file'}: ${file}. Verify the explicit enrollment and package contents.`,
+		);
 	}
-	const generated = resolve(cwd, 'stories/generated');
-	if (!local && catalogPath === undefined) {
-		for (const file of [
-			'maxlength.stories.js',
-			'maxlength-data.js',
-			'maxlength-behavior.js',
-		]) {
-			const target = resolve(generated, file);
-			if (existsSync(target)) await unlink(target);
-		}
-		return { count: 0, mode: 'disabled' };
-	}
-	const selectedCatalog = catalogPath ?? 'examples/catalog.json';
-	if (typeof selectedCatalog !== 'string' || !selectedCatalog.trim()) {
-		throw new Error('The explicit catalog path must be nonempty.');
-	}
-	const component = local
-		? resolve(cwd, componentRoot)
-		: resolve(cwd, 'node_modules', packageName);
-	const catalogFile = resolve(component, selectedCatalog);
-	requireContained(component, catalogFile, 'Catalog');
-	if (!existsSync(catalogFile)) {
+	requireContained(await realpath(component), await realpath(file), label);
+	return file;
+}
+
+async function prepareComponent(entry, generated) {
+	const component = entry.runtimeRoot;
+	const catalogFile = componentPath(component, entry.catalogPath, 'Catalog');
+	if (!existsSync(catalogFile) || !(await stat(catalogFile)).isFile()) {
 		throw new Error(
 			`Missing example catalog: ${catalogFile}. Build local examples or install a package version containing the selected catalog; verify the explicit root and catalog path.`,
 		);
@@ -103,17 +89,36 @@ export async function prepareExamples({
 		'Catalog',
 	);
 	const pkg = JSON.parse(
-		await readFile(resolve(component, 'package.json'), 'utf8'),
+		await readFile(
+			await validateInput(component, 'package.json', 'Package metadata'),
+			'utf8',
+		),
 	);
 	const catalog = JSON.parse(await readFile(catalogFile, 'utf8'));
 	if (
-		pkg.name !== packageName ||
+		pkg.name !== entry.package ||
+		typeof pkg.version !== 'string' ||
+		!pkg.version.trim() ||
 		catalog.component?.package !== pkg.name ||
 		catalog.component.version !== pkg.version ||
+		catalog.component.tagName !== entry.name ||
 		catalog.schemaVersion !== 1
 	) {
 		throw new Error(
-			'Example package identity, schema, or version mismatch; rebuild the component examples.',
+			`Example package identity, schema, or version mismatch for ${entry.name} (${catalogFile}); rebuild the component examples.`,
+		);
+	}
+	await validateInput(component, entry.registrationExport, 'Registration');
+	await validateInput(component, entry.cemPath, 'Manifest');
+	await validateInput(component, entry.demoBase, 'Demo base', true);
+	if (catalog.component.registrationExport !== entry.registrationExport) {
+		throw new Error(
+			`Registration import mismatch for ${entry.name}; match the explicit enrollment to catalog.component.registrationExport.`,
+		);
+	}
+	if (!Array.isArray(catalog.examples)) {
+		throw new Error(
+			`Invalid example catalog for ${entry.name}: examples must be an array.`,
 		);
 	}
 	const examples = catalog.examples.filter(
@@ -126,35 +131,52 @@ export async function prepareExamples({
 			example.live.context !== 'inline'
 		) {
 			throw new Error(
-				`Example ${example.id}: ${example.live.context} context is not supported; keep document examples storybook: false until adapter support is verified.`,
+				`Example ${entry.name}/${example.id}: ${example.live.context} context is not supported; keep document examples storybook: false until adapter support is verified.`,
 			);
 		}
 		if (!/^[a-z][a-z0-9-]*$/.test(example.id))
-			throw new Error(`Invalid example ID: ${example.id}`);
+			throw new Error(`Invalid example ID in ${entry.name}: ${example.id}`);
 		const name = example.id
 			.split('-')
 			.map((part) => part[0].toUpperCase() + part.slice(1))
 			.join('');
 		if (exports.has(name))
-			throw new Error(`Duplicate generated story: ${name}`);
+			throw new Error(`Duplicate generated story in ${entry.name}: ${name}`);
 		exports.add(name);
 		return { ...example, exportName: name };
 	});
 	if (catalog.assets?.length && prepared.length) {
 		throw new Error(
-			'Example assets require an explicit public-file URL mapping; asset serving is not supported by this pilot yet.',
+			`Example assets for ${entry.name} require an explicit public-file URL mapping; asset serving is not supported by this pilot yet.`,
 		);
 	}
 	const imports = await Promise.all(
 		prepared.map((example, index) =>
-			behaviorImport(example, component, generated, index),
+			behaviorImport(example, component, entry.demoBase, generated, index),
 		),
 	);
-	const componentDocs = `Examples authored in the component repository and compiled from the same inputs as its static demos. These fixed examples do not expose interactive Controls. [Component README](https://github.com/aarongustafson/form-maxlength-progress#readme).`;
+	const repository =
+		catalog.repository ??
+		(entry.name === 'form-maxlength-progress'
+			? 'aarongustafson/form-maxlength-progress'
+			: undefined);
+	if (
+		typeof repository !== 'string' ||
+		!/^[\w.-]+\/[\w.-]+$/.test(repository)
+	) {
+		throw new Error(
+			`Invalid or missing repository in the catalog for ${entry.name}; rebuild the component examples.`,
+		);
+	}
+	const key =
+		entry.name === 'form-maxlength-progress'
+			? 'maxlength'
+			: `examples-${entry.name}`;
+	const componentDocs = `Examples authored in the component repository and compiled from the same inputs as its static demos. These fixed examples do not expose interactive Controls. [Component README](https://github.com/${repository}#readme).`;
 	const source = `import preview from '../../.storybook/preview.js';
-import ${JSON.stringify(`${packageName}/define.js`)};
+import ${JSON.stringify(`${entry.package}${entry.registrationExport.slice(1)}`)};
 import { createExampleRenderer, sourceCode } from '../../adapter/component-examples.js';
-import catalog from './maxlength-data.js';
+import catalog from './${key}-data.js';
 ${imports.filter(Boolean).join('\n')}
 const mounts = [${imports.map((entry, index) => (entry ? `mount${index}` : 'undefined')).join(', ')}];
 const renderers = catalog.examples.map((example, index) =>
@@ -162,8 +184,8 @@ const renderers = catalog.examples.map((example, index) =>
 );
 
 const meta = preview.meta({
-  title: 'Component examples/Maxlength progress',
-  component: 'form-maxlength-progress',
+  title: ${JSON.stringify(entry.title)},
+  component: ${JSON.stringify(catalog.component.tagName)},
   tags: ['autodocs'],
   parameters: {
     controls: { disable: true },
@@ -194,24 +216,75 @@ export default meta;
 			...example,
 			description: example.description.replaceAll(
 				'../README.md',
-				'https://github.com/aarongustafson/form-maxlength-progress/blob/main/README.md',
+				`https://github.com/${repository}/blob/main/README.md`,
 			),
 		})),
 	};
-	const outputs = new Map([
-		['maxlength.stories.js', source],
-		['maxlength-data.js', `export default ${JSON.stringify(content)};\n`],
-	]);
-	await mkdir(generated, { recursive: true });
-	for (const [file, text] of outputs) {
-		await writeFile(
-			resolve(generated, file),
-			await format(text, { parser: 'babel', useTabs: true, singleQuote: true }),
-		);
+	return {
+		count: examples.length,
+		outputs: [
+			[`${key}.stories.js`, source],
+			[`${key}-data.js`, `export default ${JSON.stringify(content)};\n`],
+		],
+	};
+}
+
+export async function prepareExamples({
+	cwd = root,
+	componentRoot,
+	catalogPath,
+	enrollmentPath,
+} = {}) {
+	const entries = readExampleEnrollments({
+		cwd,
+		componentRoot,
+		catalogPath,
+		enrollmentPath,
+	});
+	const generated = resolve(cwd, 'stories/generated');
+	const components = await Promise.all(
+		entries.map((entry) => prepareComponent(entry, generated)),
+	);
+	const outputs = new Map(
+		await Promise.all(
+			components
+				.flatMap((component) => component.outputs)
+				.map(async ([file, text]) => [
+					file,
+					await format(text, {
+						parser: 'babel',
+						useTabs: true,
+						singleQuote: true,
+					}),
+				]),
+		),
+	);
+	if (outputs.size) {
+		await mkdir(generated, { recursive: true });
+		for (const [file, text] of outputs) {
+			await writeFile(resolve(generated, file), text);
+		}
 	}
-	const obsoleteBehavior = resolve(generated, 'maxlength-behavior.js');
-	if (existsSync(obsoleteBehavior)) await unlink(obsoleteBehavior);
-	return { count: examples.length, mode: local ? 'local' : 'published' };
+	if (existsSync(generated)) {
+		for (const file of await readdir(generated)) {
+			if (
+				/^(?:maxlength(?:\.stories|-data|-behavior)|examples-[a-z][a-z0-9-]*(?:\.stories|-data))\.js$/.test(
+					file,
+				) &&
+				!outputs.has(file)
+			) {
+				await unlink(resolve(generated, file));
+			}
+		}
+	}
+	return {
+		count: components.reduce((total, component) => total + component.count, 0),
+		mode: entries.length
+			? entries.length === 1
+				? entries[0].mode
+				: 'configured'
+			: 'disabled',
+	};
 }
 
 if (
@@ -219,14 +292,17 @@ if (
 	resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
 	if (process.argv.length > 2)
-		throw new Error('Use STORYBOOK_MAXLENGTH_ROOT to select a local checkout.');
+		throw new Error(
+			'Use STORYBOOK_EXAMPLES_CONFIG or the legacy STORYBOOK_MAXLENGTH_ROOT/CATALOG variables to enroll catalogs.',
+		);
 	const result = await prepareExamples({
 		componentRoot: process.env.STORYBOOK_MAXLENGTH_ROOT,
 		catalogPath: process.env.STORYBOOK_MAXLENGTH_CATALOG,
+		enrollmentPath: process.env.STORYBOOK_EXAMPLES_CONFIG,
 	});
 	if (result.mode === 'disabled') {
 		console.log(
-			'No component catalogs enrolled; retaining handwritten stories only. Set STORYBOOK_MAXLENGTH_ROOT for the local pilot or STORYBOOK_MAXLENGTH_CATALOG to an explicitly selected installed-package catalog path.',
+			'No component catalogs enrolled; retaining handwritten stories only. Set STORYBOOK_EXAMPLES_CONFIG to an explicit enrollment JSON file, or use STORYBOOK_MAXLENGTH_ROOT/CATALOG for the legacy inline pilot.',
 		);
 	} else {
 		console.log(

@@ -110,7 +110,7 @@ The test runner owns its static server and refuses to reuse another process.
 
 This is a standalone application, not a monorepo or an npm package to publish.
 By default, it installs exact, published component versions. It doesn't read
-sibling repositories unless the explicit local pilot below is selected, and it
+sibling repositories unless an explicit local enrollment below is selected, and it
 doesn't depend on the private workspace. Lit renders story templates
 only; the components themselves remain independent.
 
@@ -158,8 +158,8 @@ For a complete local-mode check:
 STORYBOOK_MAXLENGTH_ROOT=../form-maxlength-progress npm run check
 ```
 
-Without either enrollment variable, preparation reports that no catalogs are
-enrolled, removes this pilot's generated files, and retains handwritten stories.
+Without enrollment variables, preparation reports that no catalogs are
+enrolled, removes adapter-owned generated files, and retains handwritten stories.
 It does not search installed packages or sibling checkouts for catalogs.
 
 To enroll the installed maxlength package, set `STORYBOOK_MAXLENGTH_CATALOG` to
@@ -169,6 +169,65 @@ release explicitly supplies one. A selected catalog that is missing, outside
 the package, or version-mismatched fails preparation without replacing existing
 generated stories. The same catalog-path override can be used with a local root.
 No release or automatic sibling discovery is required to try local mode.
+
+#### Enroll other inline catalogs
+
+Set `STORYBOOK_EXAMPLES_CONFIG` to a JSON file that selects each component and
+its input locations. For example, save this as `example-enrollment.json` in
+the Storybook repository:
+
+```json
+{
+	"schemaVersion": 1,
+	"components": [
+		{
+			"name": "form-maxlength-progress",
+			"package": "@aarongustafson/form-maxlength-progress",
+			"title": "Component examples/Maxlength progress",
+			"runtimeRoot": "../form-maxlength-progress",
+			"catalogPath": "examples/catalog.json",
+			"demoBase": "demo/",
+			"registrationExport": "./define.js",
+			"cemPath": "custom-elements.json"
+		}
+	]
+}
+```
+
+Then run:
+
+```sh
+STORYBOOK_EXAMPLES_CONFIG=example-enrollment.json npm run storybook
+```
+
+The config path is relative to this application. Each `runtimeRoot` is relative
+to the config file, or absolute; it selects the package metadata, runtime,
+catalog, and API manifest together. The other paths are relative to that root.
+For an installed package, give its root explicitly, such as
+`./node_modules/@aarongustafson/form-maxlength-progress`.
+
+Use the same fields to enroll `tabbed-interface` or `dynamic-datalist` once
+their generated catalogs are available. Each entry must name the actual tag,
+package, and registration export recorded in its catalog. Catalog locations
+are explicit inputs, not assumed npm exports. Keep the title stable to preserve
+story URLs. The maxlength title above preserves the existing pilot URLs.
+
+Preparation validates all enrolled components before replacing generated files.
+Missing runtime, catalog, demo directory, or CEM files, escaping paths, identity
+or version mismatches, and duplicate enrollment fail explicitly. Don't enroll
+maxlength through both the config and its legacy environment variables.
+Removing an entry removes its generated stories on the next preparation.
+An empty `components` array disables catalog enrollment.
+
+Catalog `publicFiles` is the producer's Pages allowlist, not a request to copy
+files into Storybook. Legacy inline catalogs without it remain supported.
+Inline registration and behavior modules enter Vite's normal module graph;
+the adapter doesn't copy a checkout or stage a public directory. Pages staging,
+npm package `files`, and package exports are separate contracts. Before using a
+packed component, verify that its catalog, referenced behavior modules, runtime,
+and CEM are actually included; a working local checkout doesn't prove that.
+The [starter's example guide](https://github.com/aarongustafson/web-component-starter/blob/9ce686b/examples/README.md)
+owns the producer contract.
 
 `prestorybook` and `prebuild` run `examples:prepare`. Generated files under
 `stories/generated/` are ignored; edit the component's sources instead.
@@ -182,7 +241,7 @@ preserving file selections without serializing the enhanced DOM. Source viewing,
 syntax highlighting, and copying use Storybook's built-in UI; the live example
 does not add a separate source viewer.
 Behavior modules are imported using `behaviorPath`, resolved against the
-component's generated `demo/` base, not copied from the catalog's `behavior` text.
+component's configured generated demo base, not copied from the catalog's `behavior` text.
 Each example can name its own module export through `live.behavior.export`.
 Modules mount against the example root after markup exists and clean up before
 remounting or disposal. Missing modules and paths outside the component are
@@ -190,12 +249,12 @@ errors.
 Only trusted, build-generated component HTML enters the static-markup renderer;
 reader-supplied values must continue using safe Lit bindings.
 
-The pilot supports inline maxlength examples. Eligible document contexts and
+The adapter supports explicitly enrolled inline examples. Eligible document contexts and
 catalogs declaring assets are rejected until public-file URL mapping and
 document rendering are implemented and validated. Examples marked
 `storybook: false` remain excluded, including the document pilots and CDN
-registration demonstrations. Generic control mappings and migration of the
-other components are not implemented.
+registration demonstrations. Generic control mappings and conversion of the
+other components' authored examples are not implemented.
 
 The current maxlength catalog location is a pilot-specific convention, not a
 promise that other packages publish the same path or provide an npm catalog

@@ -21,6 +21,9 @@ function fixture(t) {
 	const component = join(root, 'component');
 	const catalog = join(root, 'catalog');
 	mkdirSync(join(component, 'examples'), { recursive: true });
+	mkdirSync(join(component, 'demo'));
+	writeFileSync(join(component, 'define.js'), 'export {};\n');
+	writeFileSync(join(component, 'custom-elements.json'), '{"modules": []}');
 	mkdirSync(catalog);
 	writeFileSync(
 		join(component, 'package.json'),
@@ -31,6 +34,7 @@ function fixture(t) {
 	);
 	const data = {
 		schemaVersion: 1,
+		repository: 'aarongustafson/form-maxlength-progress',
 		component: {
 			package: '@aarongustafson/form-maxlength-progress',
 			tagName: 'form-maxlength-progress',
@@ -283,4 +287,232 @@ test('catalog enrollment rejects empty values and paths outside the package', as
 			/catalog.*(?:nonempty|outside)/i,
 		);
 	}
+});
+
+function enrollment(overrides = {}) {
+	return {
+		name: 'form-maxlength-progress',
+		package: '@aarongustafson/form-maxlength-progress',
+		title: 'Component examples/Maxlength progress',
+		runtimeRoot: './component',
+		catalogPath: 'examples/catalog.json',
+		demoBase: 'demo/',
+		registrationExport: './define.js',
+		cemPath: 'custom-elements.json',
+		...overrides,
+	};
+}
+
+function saveEnrollment(options, components) {
+	const file = join(options.root, 'enrollment.json');
+	writeFileSync(file, JSON.stringify({ schemaVersion: 1, components }));
+	return file;
+}
+
+test('explicit enrollment uses each component and its configured catalog, demo base, registration and manifest', async (t) => {
+	const options = fixture(t);
+	const second = join(options.root, 'second');
+	cpSync(options.component, second, { recursive: true });
+	const data = structuredClone(options.data);
+	data.repository = 'aarongustafson/dynamic-datalist';
+	data.component.package = '@aarongustafson/dynamic-datalist';
+	data.component.tagName = 'dynamic-datalist';
+	data.component.registrationExport = './register.js';
+	data.publicFiles = ['register.js', 'api.json'];
+	data.examples[0].live = {
+		behavior: { file: 'behavior.js', export: 'mount' },
+	};
+	data.examples[0].behaviorPath = '../../behaviors/setup.js';
+	mkdirSync(join(second, 'compiled'));
+	mkdirSync(join(second, 'site/demo'), { recursive: true });
+	mkdirSync(join(second, 'behaviors'));
+	writeFileSync(
+		join(second, 'package.json'),
+		JSON.stringify({
+			name: data.component.package,
+			version: data.component.version,
+		}),
+	);
+	writeFileSync(join(second, 'compiled/use-cases.json'), JSON.stringify(data));
+	writeFileSync(join(second, 'register.js'), 'export {};\n');
+	writeFileSync(join(second, 'api.json'), '{"modules": []}');
+	writeFileSync(
+		join(second, 'behaviors/setup.js'),
+		'export function mount() {}\n',
+	);
+	const enrollmentPath = saveEnrollment(options, [
+		enrollment(),
+		enrollment({
+			name: 'dynamic-datalist',
+			package: data.component.package,
+			title: 'Component examples/Dynamic datalist',
+			runtimeRoot: './second',
+			catalogPath: 'compiled/use-cases.json',
+			demoBase: 'site/demo/',
+			registrationExport: './register.js',
+			cemPath: 'api.json',
+		}),
+	]);
+	const result = await prepareExamples({ cwd: options.cwd, enrollmentPath });
+	assert.equal(result.count, 4);
+	const generated = join(options.cwd, 'stories/generated');
+	assert.match(
+		readFileSync(join(generated, 'maxlength.stories.js'), 'utf8'),
+		/Component examples\/Maxlength progress/,
+	);
+	const story = readFileSync(
+		join(generated, 'examples-dynamic-datalist.stories.js'),
+		'utf8',
+	);
+	assert.match(story, /@aarongustafson\/dynamic-datalist\/register\.js/);
+	assert.match(story, /component: 'dynamic-datalist'/);
+	assert.match(story, /\.\.\/\.\.\/\.\.\/second\/behaviors\/setup\.js/);
+	assert.match(story, /github\.com\/aarongustafson\/dynamic-datalist#readme/);
+});
+
+test('enrollment fails before replacing stories for missing, escaping or mismatched runtime inputs', async (t) => {
+	const options = fixture(t);
+	const selected = enrollment();
+	const enrollmentPath = saveEnrollment(options, [selected]);
+	await prepareExamples({ cwd: options.cwd, enrollmentPath });
+	const output = join(options.cwd, 'stories/generated/maxlength.stories.js');
+	assert.ok(
+		existsSync(output),
+		'explicit enrollment must generate its stories',
+	);
+	const baseline = readFileSync(output, 'utf8');
+	for (const [field, value, message] of [
+		['registrationExport', './missing.js', /registration.*missing/i],
+		['registrationExport', './other.js', /registration.*mismatch/i],
+		['cemPath', 'missing.json', /manifest.*missing/i],
+		['cemPath', '../outside.json', /manifest.*outside/i],
+		['demoBase', 'missing/', /demo base.*missing/i],
+		['catalogPath', 'missing.json', /missing example catalog/i],
+	]) {
+		writeFileSync(join(options.component, 'other.js'), 'export {};\n');
+		saveEnrollment(options, [{ ...selected, [field]: value }]);
+		await assert.rejects(
+			prepareExamples({ cwd: options.cwd, enrollmentPath }),
+			message,
+		);
+		assert.equal(readFileSync(output, 'utf8'), baseline);
+	}
+});
+
+test('duplicate enrollment and conflicting legacy selection are actionable errors', async (t) => {
+	const options = fixture(t);
+	const selected = enrollment();
+	const enrollmentPath = saveEnrollment(options, [selected, selected]);
+	await assert.rejects(
+		prepareExamples({ cwd: options.cwd, enrollmentPath }),
+		/duplicate.*enrollment/i,
+	);
+	saveEnrollment(options, [selected]);
+	await assert.rejects(
+		prepareExamples({
+			cwd: options.cwd,
+			enrollmentPath,
+			componentRoot: options.component,
+		}),
+		/duplicate.*enrollment.*MAXLENGTH/i,
+	);
+});
+
+test('removing explicit enrollment removes only adapter-owned generated files', async (t) => {
+	const options = fixture(t);
+	const enrollmentPath = saveEnrollment(options, [enrollment()]);
+	await prepareExamples({ cwd: options.cwd, enrollmentPath });
+	const generated = join(options.cwd, 'stories/generated');
+	assert.ok(existsSync(join(generated, 'maxlength.stories.js')));
+	writeFileSync(
+		join(generated, 'examples-dynamic-datalist.stories.js'),
+		'stale',
+	);
+	writeFileSync(join(generated, 'examples-dynamic-datalist-data.js'), 'stale');
+	writeFileSync(join(generated, 'unrelated.js'), 'keep');
+	assert.equal((await prepareExamples({ cwd: options.cwd })).mode, 'disabled');
+	assert.equal(existsSync(join(generated, 'maxlength.stories.js')), false);
+	assert.equal(
+		existsSync(join(generated, 'examples-dynamic-datalist.stories.js')),
+		false,
+	);
+	assert.equal(
+		existsSync(join(generated, 'examples-dynamic-datalist-data.js')),
+		false,
+	);
+	assert.equal(readFileSync(join(generated, 'unrelated.js'), 'utf8'), 'keep');
+});
+
+test('Storybook selects configured runtime and CEM roots together', async (t) => {
+	const options = fixture(t);
+	const enrollmentPath = saveEnrollment(options, [
+		enrollment({ cemPath: 'api.json' }),
+	]);
+	writeFileSync(join(options.component, 'api.json'), '{"modules": []}');
+	const previous = Object.fromEntries(
+		[
+			'STORYBOOK_EXAMPLES_CONFIG',
+			'STORYBOOK_MAXLENGTH_ROOT',
+			'STORYBOOK_MAXLENGTH_CATALOG',
+		].map((name) => [name, process.env[name]]),
+	);
+	delete process.env.STORYBOOK_MAXLENGTH_ROOT;
+	delete process.env.STORYBOOK_MAXLENGTH_CATALOG;
+	process.env.STORYBOOK_EXAMPLES_CONFIG = enrollmentPath;
+	t.after(() => {
+		for (const [name, value] of Object.entries(previous)) {
+			if (value === undefined) delete process.env[name];
+			else process.env[name] = value;
+		}
+	});
+	const { default: config } =
+		await import('../.storybook/main.js?explicit-enrollment');
+	assert.equal(
+		config.framework.options.customElementsManifest[0],
+		join(options.component, 'api.json'),
+	);
+	const vite = await config.viteFinal({});
+	assert.ok(
+		vite.resolve.alias.some(
+			(alias) =>
+				alias.find === '@aarongustafson/form-maxlength-progress' &&
+				alias.replacement === options.component,
+		),
+	);
+});
+
+test('malformed explicit enrollment fails with configuration diagnostics', async (t) => {
+	const options = fixture(t);
+	const enrollmentPath = join(options.root, 'enrollment.json');
+	for (const value of [
+		null,
+		{ schemaVersion: 2, components: [] },
+		{ schemaVersion: 1, components: [null] },
+	]) {
+		writeFileSync(enrollmentPath, JSON.stringify(value));
+		await assert.rejects(
+			prepareExamples({ cwd: options.cwd, enrollmentPath }),
+			/invalid.*enrollment.*config|invalid component enrollment/i,
+		);
+	}
+});
+
+test('enrollment requires an actual package and catalog version, not two missing versions', async (t) => {
+	const options = fixture(t);
+	delete options.data.component.version;
+	writeFileSync(
+		join(options.component, 'examples/catalog.json'),
+		JSON.stringify(options.data),
+	);
+	writeFileSync(
+		join(options.component, 'package.json'),
+		JSON.stringify({ name: options.data.component.package }),
+	);
+	await assert.rejects(
+		prepareExamples({
+			cwd: options.cwd,
+			enrollmentPath: saveEnrollment(options, [enrollment()]),
+		}),
+		/version mismatch/i,
+	);
 });

@@ -7,6 +7,11 @@ of sibling checkouts and private workspace tooling.
 - The maxlength example pilot has an explicit `STORYBOOK_MAXLENGTH_ROOT` local
   override. Use it for runtime, manifest, and compiled examples together; never
   silently read sibling checkouts. Normal builds remain published-package-only.
+- `STORYBOOK_EXAMPLES_CONFIG` explicitly enrolls inline catalogs with package,
+  tag/name, title, runtime root, catalog path, generated demo base, registration
+  import, and CEM path. Runtime roots resolve relative to the config file; other
+  paths resolve within that root. Keep runtime and API metadata from the same
+  source/version, and don't mix duplicate config/legacy enrollment.
 - Component-owned content enters through its versioned example catalog. Edit
   those example sources at the component, rebuild, and rerun `examples:prepare`;
   never edit ignored generated story files.
@@ -14,6 +19,10 @@ of sibling checkouts and private workspace tooling.
   stories only. An explicit `STORYBOOK_MAXLENGTH_CATALOG` selects a package-relative
   catalog path; it is not a universal npm export convention. Missing enrolled
   catalogs must fail with actionable diagnostics, not silently disable stories.
+- `publicFiles` belongs to producer Pages staging, not Storybook file copying or
+  npm packaging. Preserve legacy inline catalogs without it. Keep eligible
+  assets/documents rejected and honor `storybook: false` before context checks
+  until their separate serving/lifetime gates pass.
 - Work through feature branches and pull requests.
 - Don't modify component runtime code here. Report defects upstream.
 - Keep examples HTML-first, labeled, keyboard-operable, and translatable.

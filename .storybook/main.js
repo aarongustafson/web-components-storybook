@@ -1,8 +1,12 @@
 import { resolve } from 'node:path';
+import { enrollmentsFromEnvironment } from '../scripts/example-enrollment.js';
 
-const localRoot = process.env.STORYBOOK_MAXLENGTH_ROOT
-	? resolve(process.env.STORYBOOK_MAXLENGTH_ROOT)
-	: null;
+const enrollments = enrollmentsFromEnvironment();
+const packages = [
+	'@aarongustafson/form-maxlength-progress',
+	'@aarongustafson/tabbed-interface',
+	'@aarongustafson/dynamic-datalist',
+];
 
 /** @type {import('@storybook/web-components-vite').StorybookConfig} */
 export default {
@@ -12,11 +16,15 @@ export default {
 		name: '@storybook/web-components-vite',
 		options: {
 			customElementsManifest: [
-				localRoot
-					? resolve(localRoot, 'custom-elements.json')
-					: '../node_modules/@aarongustafson/form-maxlength-progress/custom-elements.json',
-				'../node_modules/@aarongustafson/tabbed-interface/custom-elements.json',
-				'../node_modules/@aarongustafson/dynamic-datalist/custom-elements.json',
+				...packages.map((name) => {
+					const entry = enrollments.find((entry) => entry.package === name);
+					return entry
+						? resolve(entry.runtimeRoot, entry.cemPath)
+						: `../node_modules/${name}/custom-elements.json`;
+				}),
+				...enrollments
+					.filter((entry) => !packages.includes(entry.package))
+					.map((entry) => resolve(entry.runtimeRoot, entry.cemPath)),
 			],
 		},
 	},
@@ -33,14 +41,10 @@ export default {
 						: Object.entries(config.resolve?.alias ?? {}).map(
 								([find, replacement]) => ({ find, replacement }),
 							)),
-					...(localRoot
-						? [
-								{
-									find: /^@aarongustafson\/form-maxlength-progress\/(.+)$/,
-									replacement: `${localRoot}/$1`,
-								},
-							]
-						: []),
+					...enrollments.map((entry) => ({
+						find: entry.package,
+						replacement: entry.runtimeRoot,
+					})),
 				],
 			},
 			base: './',
