@@ -12,6 +12,9 @@ of sibling checkouts and private workspace tooling.
   import, and CEM path. Runtime roots resolve relative to the config file; other
   paths resolve within that root. Keep runtime and API metadata from the same
   source/version, and don't mix duplicate config/legacy enrollment.
+- Treat the generated demo base as a logical URL reference directory. Inline
+  packages need not ship that directory or demo HTML; validate the resolved
+  behavior modules and their dependencies instead.
 - Component-owned content enters through its versioned example catalog. Edit
   those example sources at the component, rebuild, and rerun `examples:prepare`;
   never edit ignored generated story files.

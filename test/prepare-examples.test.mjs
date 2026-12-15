@@ -387,7 +387,7 @@ test('enrollment fails before replacing stories for missing, escaping or mismatc
 		['registrationExport', './other.js', /registration.*mismatch/i],
 		['cemPath', 'missing.json', /manifest.*missing/i],
 		['cemPath', '../outside.json', /manifest.*outside/i],
-		['demoBase', 'missing/', /demo base.*missing/i],
+		['demoBase', '../outside/', /demo base.*outside/i],
 		['catalogPath', 'missing.json', /missing example catalog/i],
 	]) {
 		writeFileSync(join(options.component, 'other.js'), 'export {};\n');
@@ -398,6 +398,45 @@ test('enrollment fails before replacing stories for missing, escaping or mismatc
 		);
 		assert.equal(readFileSync(output, 'utf8'), baseline);
 	}
+});
+
+test('a published inline catalog resolves behavior from a logical unpublished demo base', async (t) => {
+	const options = fixture(t);
+	options.data.examples[0].live = {
+		behavior: { file: 'setup.js', export: 'mount' },
+	};
+	options.data.examples[0].behaviorPath = '../examples/setup.js';
+	writeFileSync(
+		join(options.component, 'examples/setup.js'),
+		'export function mount() { return () => {}; }\n',
+	);
+	writeFileSync(
+		join(options.component, 'examples/catalog.json'),
+		JSON.stringify(options.data),
+	);
+	const installed = join(
+		options.cwd,
+		'node_modules/@aarongustafson/form-maxlength-progress',
+	);
+	cpSync(options.component, installed, { recursive: true });
+	rmSync(join(installed, 'demo'), { recursive: true });
+	const prepare = () =>
+		prepareExamples({
+			cwd: options.cwd,
+			catalogPath: 'examples/catalog.json',
+		});
+	const result = await prepare();
+	assert.equal(result.mode, 'published');
+	assert.equal(result.count, 2);
+	const output = join(options.cwd, 'stories/generated/maxlength.stories.js');
+	const baseline = readFileSync(output, 'utf8');
+	assert.match(
+		baseline,
+		/node_modules\/@aarongustafson\/form-maxlength-progress\/examples\/setup\.js/,
+	);
+	rmSync(join(installed, 'examples/setup.js'));
+	await assert.rejects(prepare(), /behavior module.*missing/i);
+	assert.equal(readFileSync(output, 'utf8'), baseline);
 });
 
 test('duplicate enrollment and conflicting legacy selection are actionable errors', async (t) => {

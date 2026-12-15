@@ -206,6 +206,11 @@ catalog, and API manifest together. The other paths are relative to that root.
 For an installed package, give its root explicitly, such as
 `./node_modules/@aarongustafson/form-maxlength-progress`.
 
+`demoBase` is the logical base for resolving catalog module URLs, not a file
+to publish. Asset-free inline enrollment doesn't require demo HTML or even
+the `demo/` directory. Referenced behavior modules must still exist inside
+the selected package, and Vite must be able to bundle their dependencies.
+
 Use the same fields to enroll `tabbed-interface` or `dynamic-datalist` once
 their generated catalogs are available. Each entry must name the actual tag,
 package, and registration export recorded in its catalog. Catalog locations
@@ -213,7 +218,7 @@ are explicit inputs, not assumed npm exports. Keep the title stable to preserve
 story URLs. The maxlength title above preserves the existing pilot URLs.
 
 Preparation validates all enrolled components before replacing generated files.
-Missing runtime, catalog, demo directory, or CEM files, escaping paths, identity
+Missing runtime, catalog, or CEM files, escaping paths, identity
 or version mismatches, and duplicate enrollment fail explicitly. Don't enroll
 maxlength through both the config and its legacy environment variables.
 Removing an entry removes its generated stories on the next preparation.

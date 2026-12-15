@@ -59,16 +59,11 @@ async function behaviorImport(example, component, demoBase, generated, index) {
 	return `import { ${behavior.export} as mount${index} } from ${JSON.stringify(modulePath.startsWith('./') || modulePath.startsWith('../') ? modulePath : `./${modulePath}`)};`;
 }
 
-async function validateInput(component, path, label, directory = false) {
+async function validateInput(component, path, label) {
 	const file = componentPath(component, path, label);
-	if (
-		!existsSync(file) ||
-		!(directory
-			? (await stat(file)).isDirectory()
-			: (await stat(file)).isFile())
-	) {
+	if (!existsSync(file) || !(await stat(file)).isFile()) {
 		throw new Error(
-			`${label} is missing or not a ${directory ? 'directory' : 'file'}: ${file}. Verify the explicit enrollment and package contents.`,
+			`${label} is missing or not a file: ${file}. Verify the explicit enrollment and package contents.`,
 		);
 	}
 	requireContained(await realpath(component), await realpath(file), label);
@@ -110,7 +105,6 @@ async function prepareComponent(entry, generated) {
 	}
 	await validateInput(component, entry.registrationExport, 'Registration');
 	await validateInput(component, entry.cemPath, 'Manifest');
-	await validateInput(component, entry.demoBase, 'Demo base', true);
 	if (catalog.component.registrationExport !== entry.registrationExport) {
 		throw new Error(
 			`Registration import mismatch for ${entry.name}; match the explicit enrollment to catalog.component.registrationExport.`,
