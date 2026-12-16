@@ -3,9 +3,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { sourceCode } from '../adapter/component-examples.js';
 import { waitForStoryReady } from './story-readiness.js';
 
-const enabled = existsSync(
-	'stories/generated/examples-dynamic-datalist.stories.js',
-);
+const enabled =
+	process.env.STORYBOOK_INSTALLED_ARTIFACT_TESTS === '1' &&
+	existsSync('stories/generated/examples-dynamic-datalist.stories.js');
 const catalog = enabled
 	? JSON.parse(
 			readFileSync(

@@ -297,8 +297,12 @@ contexts remain unsupported and fail preparation. Examples marked
 registration demonstrations. Generic control mappings and conversion of the
 other components' authored examples are not implemented.
 
-The installed-artifact browser gate in `test/module-assets.spec.js` runs only
-when the datalist catalog is explicitly enrolled. Its concurrent-root and
+The installed-artifact browser gate in `test/module-assets.spec.js` requires
+`STORYBOOK_INSTALLED_ARTIFACT_TESTS=1` and an explicitly enrolled datalist catalog.
+It is a probe for the supplied installed snapshots, using the default installed
+catalog path and the `Dynamic Datalist` title, not a generic suite for local
+roots, custom catalog paths, or other versions. Ordinary checks don't opt in.
+Its concurrent-root and
 bodyless-POST probes also require copying
 `test/fixtures/concurrent-examples.stories.js` into `stories/test-fixtures/` in
 the isolated test checkout. That fixture imports the shipped behavior modules;

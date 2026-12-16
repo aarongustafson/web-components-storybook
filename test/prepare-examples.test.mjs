@@ -12,6 +12,8 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { build, createServer } from 'vite';
 import { prepareExamples } from '../scripts/prepare-examples.js';
 import { sourceCode } from '../adapter/component-examples.js';
@@ -74,6 +76,46 @@ function fixture(t) {
 	writeFileSync(join(component, 'examples/catalog.json'), JSON.stringify(data));
 	return { root, component, cwd: catalog, data };
 }
+
+test('installed-artifact browser discovery stays opt-in for custom datalist enrollments without an installed default catalog', (t) => {
+	const options = fixture(t);
+	const repository = fileURLToPath(new URL('../', import.meta.url));
+	mkdirSync(join(options.cwd, 'stories/generated'), { recursive: true });
+	writeFileSync(
+		join(options.cwd, 'stories/generated/examples-dynamic-datalist.stories.js'),
+		'',
+	);
+	const enrollmentPath = saveEnrollment(options, [
+		enrollment({
+			name: 'dynamic-datalist',
+			package: '@aarongustafson/dynamic-datalist',
+			catalogPath: 'examples/selected.json',
+		}),
+	]);
+	writeFileSync(
+		join(options.component, 'examples/selected.json'),
+		JSON.stringify(options.data),
+	);
+	const env = { ...process.env, STORYBOOK_EXAMPLES_CONFIG: enrollmentPath };
+	delete env.STORYBOOK_MAXLENGTH_ROOT;
+	delete env.STORYBOOK_MAXLENGTH_CATALOG;
+	delete env.STORYBOOK_INSTALLED_ARTIFACT_TESTS;
+	const result = spawnSync(
+		process.execPath,
+		[
+			join(repository, 'node_modules/@playwright/test/cli.js'),
+			'test',
+			'--list',
+			'--pass-with-no-tests',
+			'--config',
+			join(repository, 'playwright.config.js'),
+			'test/module-assets.spec.js',
+		],
+		{ cwd: options.cwd, env, encoding: 'utf8' },
+	);
+	assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+	assert.doesNotMatch(result.stdout, /installed datalist/);
+});
 
 test('JavaScript source without live behavior metadata remains display-only code', () => {
 	assert.equal(
