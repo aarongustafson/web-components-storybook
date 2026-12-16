@@ -15,6 +15,7 @@ import {
 	componentPath,
 	requireContained,
 	readExampleEnrollments,
+	enrollmentOptionsFromEnvironment,
 } from './example-enrollment.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -180,7 +181,10 @@ async function prepareComponent(entry, generated) {
 		entry.name === 'form-maxlength-progress'
 			? 'maxlength'
 			: `examples-${entry.name}`;
-	const componentDocs = `Examples authored in the component repository and compiled from the same inputs as its static demos. These fixed examples do not expose interactive Controls. [Component README](https://github.com/${repository}#readme).`;
+	const [owner, repositoryName] = repository.split('/');
+	const componentDocs = `Examples authored in the component repository and compiled from the same inputs as its static demos. These fixed examples do not expose interactive Controls.
+
+[API reference](https://github.com/${repository}#readme) · [Standalone demo](https://${owner}.github.io/${repositoryName}/demo/) · [npm ${pkg.version}](https://www.npmjs.com/package/${pkg.name})`;
 	const source = `import preview from '../../.storybook/preview.js';
 import ${JSON.stringify(`${entry.package}${entry.registrationExport.slice(1)}`)};
 import { createExampleRenderer, sourceCode } from '../../adapter/component-examples.js';
@@ -303,11 +307,7 @@ if (
 		throw new Error(
 			'Use STORYBOOK_EXAMPLES_CONFIG or the legacy STORYBOOK_MAXLENGTH_ROOT/CATALOG variables to enroll catalogs.',
 		);
-	const result = await prepareExamples({
-		componentRoot: process.env.STORYBOOK_MAXLENGTH_ROOT,
-		catalogPath: process.env.STORYBOOK_MAXLENGTH_CATALOG,
-		enrollmentPath: process.env.STORYBOOK_EXAMPLES_CONFIG,
-	});
+	const result = await prepareExamples(enrollmentOptionsFromEnvironment());
 	if (result.mode === 'disabled') {
 		console.log(
 			'No component catalogs enrolled; retaining handwritten stories only. Set STORYBOOK_EXAMPLES_CONFIG to an explicit enrollment JSON file, or use STORYBOOK_MAXLENGTH_ROOT/CATALOG for the legacy inline pilot.',

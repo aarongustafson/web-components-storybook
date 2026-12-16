@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"components": [
+		{
+			"name": "form-maxlength-progress",
+			"package": "@aarongustafson/form-maxlength-progress",
+			"title": "Component examples/Maxlength progress",
+			"runtimeRoot": "../node_modules/@aarongustafson/form-maxlength-progress",
+			"catalogPath": "examples/catalog.json",
+			"demoBase": "demo/",
+			"registrationExport": "./define.js",
+			"cemPath": "custom-elements.json"
+		}
+	]
+}

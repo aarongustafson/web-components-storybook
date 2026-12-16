@@ -28,18 +28,23 @@ Component stories contain only their live examples. Their Docs pages own the
 shared explanation and resource links, shown once above the examples. The first
 story appears once, not again in the list of alternatives. Each example keeps
 its own iframe so mocked request scenarios can't change its neighbors.
-Configuration examples come first in each component's list; translations come
-last. Arabic examples translate the live content and use right-to-left layout
+Configuration examples come before translations in each component's authored
+examples. The maxlength Playground is listed separately in the same group.
+Arabic examples translate the live content and use right-to-left layout
 without changing the surrounding English documentation.
 CSS shadow parts have a separate, read-only reference in Docs. They aren't
 configuration controls; use the displayed `::part()` selectors in your CSS.
 The datalist API table excludes example-only arguments: the language belongs
 to the surrounding markup, and the starting value belongs to the native input.
-In isolated maxlength stories, **Example setup** controls edit the native field
-and surrounding markup, not component properties. They are omitted from Docs
-because argument changes don't reach the isolated Docs examples. The
+The maxlength **Playground** keeps interactive configuration in one place.
+Its **Example setup** controls edit the native field and surrounding markup,
+not component properties. Choose a textarea or input, generated or authored
+feedback, translated labels, and custom proximity stops. The
 `fieldMaxlength` control edits the native field's `maxlength`; the component's
-`maximum` property remains read-only. Tabbed interface groups its example
+`maximum` property remains read-only. Package-owned examples show fixed
+configurations alongside the Playground, without duplicate handwritten variants.
+Their Docs page contains the shared API reference; the Playground does not add
+a second Docs page. Tabbed interface groups its example
 arguments under **Example setup**. Storybook event callbacks are hidden from
 the API tables; the component events remain documented.
 The responsive-fit tabs example uses a wider story container so its single-line
@@ -129,16 +134,26 @@ Dependabot proposes dependency and Actions updates through pull requests.
 Storybook dependencies are grouped so they can be updated together. Keep the
 component references, stories, and tests aligned when reviewing an update.
 
-### Component-owned examples pilot
+### Component-owned examples
 
-The maxlength repository now builds its static demo pages and a versioned
+The maxlength repository builds its static demo pages and a versioned
 `examples/catalog.json` from the same HTML, metadata, styles, and behavior files.
-The adapter consumes that catalog and generates ordinary CSF story exports under
-**Component examples / Maxlength progress**. Existing stories and their URLs
-remain unchanged for comparison. Translations are last.
+The published `@aarongustafson/form-maxlength-progress` 1.3.1 package includes
+that catalog and its behavior module. The adapter consumes the installed package
+by default and generates ordinary CSF stories under **Component examples /
+Maxlength progress**. The same group includes one interactive **Playground**.
+Translations are last among the package examples.
 
-The current published maxlength package does not contain this new catalog yet.
-To try the local checkout, first build and check its examples:
+The existing package-example URLs and Playground URL are retained. The former
+handwritten alternatives are removed; use the package examples or configure the
+Playground instead.
+
+The committed `.storybook/examples.json` explicitly enrolls maxlength. Ordinary
+`npm run storybook` and `npm run build` use its installed runtime, catalog, and
+API manifest together. They do not discover sibling checkouts or automatically
+enroll other packages.
+
+To try a local checkout instead, first build and check its examples:
 
 ```sh
 cd ../form-maxlength-progress
@@ -158,17 +173,15 @@ For a complete local-mode check:
 STORYBOOK_MAXLENGTH_ROOT=../form-maxlength-progress npm run check
 ```
 
-Without enrollment variables, preparation reports that no catalogs are
-enrolled, removes adapter-owned generated files, and retains handwritten stories.
-It does not search installed packages or sibling checkouts for catalogs.
+An explicit `STORYBOOK_EXAMPLES_CONFIG` replaces the committed enrollment.
+The legacy `STORYBOOK_MAXLENGTH_ROOT` and `STORYBOOK_MAXLENGTH_CATALOG` selectors
+also replace the default; do not combine duplicate maxlength entries. A selected
+catalog that is missing, outside the package, or version-mismatched fails
+preparation without replacing existing generated stories.
 
-To enroll the installed maxlength package, set `STORYBOOK_MAXLENGTH_CATALOG` to
-its agreed catalog path relative to the installed package root. The current
-published package does not include a catalog; use local mode until a package
-release explicitly supplies one. A selected catalog that is missing, outside
-the package, or version-mismatched fails preparation without replacing existing
-generated stories. The same catalog-path override can be used with a local root.
-No release or automatic sibling discovery is required to try local mode.
+To disable generated catalogs, select a config containing
+`{"schemaVersion":1,"components":[]}` and unset both legacy selectors.
+Only the handwritten Playground and other handwritten stories remain.
 
 #### Enroll other inline catalogs
 
@@ -254,7 +267,7 @@ does not add a separate source viewer.
 Behavior modules are imported using `behaviorPath`, resolved against the
 component's configured generated demo base, not copied from the catalog's `behavior` text.
 Each example can name its own module export through `live.behavior.export`.
-Modules mount against the example root after markup exists and clean up before
+Modules mount against the connected example root after markup exists and clean up before
 remounting or disposal. Missing modules and paths outside the component are
 errors.
 Only trusted, build-generated component HTML enters the static-markup renderer;

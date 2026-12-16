@@ -135,10 +135,19 @@ export function readExampleEnrollments({
 	return entries;
 }
 
-export function enrollmentsFromEnvironment(env = process.env) {
-	return readExampleEnrollments({
+export function enrollmentOptionsFromEnvironment(env = process.env) {
+	const legacy =
+		env.STORYBOOK_MAXLENGTH_ROOT !== undefined ||
+		env.STORYBOOK_MAXLENGTH_CATALOG !== undefined;
+	return {
 		componentRoot: env.STORYBOOK_MAXLENGTH_ROOT,
 		catalogPath: env.STORYBOOK_MAXLENGTH_CATALOG,
-		enrollmentPath: env.STORYBOOK_EXAMPLES_CONFIG,
-	});
+		enrollmentPath:
+			env.STORYBOOK_EXAMPLES_CONFIG ??
+			(legacy ? undefined : resolve(root, '.storybook/examples.json')),
+	};
+}
+
+export function enrollmentsFromEnvironment(env = process.env) {
+	return readExampleEnrollments(enrollmentOptionsFromEnvironment(env));
 }

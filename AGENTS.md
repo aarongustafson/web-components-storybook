@@ -18,8 +18,13 @@ of sibling checkouts and private workspace tooling.
 - Component-owned content enters through its versioned example catalog. Edit
   those example sources at the component, rebuild, and rerun `examples:prepare`;
   never edit ignored generated story files.
-- Catalog consumption is opt-in. With no enrollment variables, retain handwritten
-  stories only. An explicit `STORYBOOK_MAXLENGTH_CATALOG` selects a package-relative
+- The committed `.storybook/examples.json` explicitly enrolls published maxlength
+  by default. Keep its one interactive Playground alongside the package-owned
+  examples, not duplicate handwritten variants or Docs pages. Preserve the
+  Playground ID and existing generated example URLs.
+  Environment config and legacy selectors replace this default; an explicit
+  empty config disables catalogs. Never discover other packages or sibling
+  checkouts automatically. `STORYBOOK_MAXLENGTH_CATALOG` selects a package-relative
   catalog path; it is not a universal npm export convention. Missing enrolled
   catalogs must fail with actionable diagnostics, not silently disable stories.
 - `publicFiles` belongs to producer Pages staging, not Storybook file copying or

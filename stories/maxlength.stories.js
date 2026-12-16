@@ -73,9 +73,10 @@ ${field}
 }
 
 const meta = preview.meta({
-	title: 'Forms/Maxlength progress',
+	id: 'forms-maxlength-progress',
+	title: 'Component examples/Maxlength progress',
 	component: 'form-maxlength-progress',
-	tags: ['autodocs'],
+	tags: ['!autodocs'],
 	parameters: {
 		controls: {
 			include: [
@@ -83,6 +84,9 @@ const meta = preview.meta({
 				'value',
 				'language',
 				'overrun',
+				'fieldType',
+				'output',
+				'customMilestones',
 				'field',
 				'maximum',
 				'remaining',
@@ -134,9 +138,24 @@ Without the enhancement, the textarea still has a label and its native limit.`,
 				"The example's language and translated labels. This doesn't translate the field's value.",
 			table: { category: 'Example setup' },
 		},
-		fieldType: { control: false, table: { disable: true } },
-		output: { control: false, table: { disable: true } },
-		customMilestones: { control: false, table: { disable: true } },
+		fieldType: {
+			control: 'select',
+			options: ['textarea', 'input'],
+			description: 'The native field used by the Playground.',
+			table: { category: 'Example setup' },
+		},
+		output: {
+			control: 'select',
+			options: ['generated', 'counter', 'progress'],
+			description:
+				'Use generated feedback, an authored counter, or native progress.',
+			table: { category: 'Example setup' },
+		},
+		customMilestones: {
+			control: 'boolean',
+			description: 'Use the Playground’s named proximity stops.',
+			table: { category: 'Example setup' },
+		},
 		onNotification: { control: false, table: { disable: true } },
 		'form-maxlength-progress:notification-event': {
 			name: 'form-maxlength-progress:notification',
@@ -221,72 +240,6 @@ Without the enhancement, the textarea still has a label and its native limit.`,
 	},
 });
 
-export const Default = meta.story({});
-export const ApproachingTheLimit = meta.story({
-	args: { fieldMaxlength: 40, value: 'A hands-on introduction to forms.' },
-});
-export const OverTheLimit = meta.story({
-	args: {
-		fieldMaxlength: 40,
-		overrun: true,
-		value: 'A practical workshop about making everyday forms easier to use.',
-	},
-});
-export const SingleLineInput = meta.story({
-	args: { fieldType: 'input', fieldMaxlength: 60 },
-	parameters: {
-		docs: {
-			description: {
-				story:
-					'The same remaining count works with a native single-line input.',
-			},
-		},
-	},
-});
-export const AuthoredCounter = meta.story({
-	args: { output: 'counter' },
-	parameters: {
-		docs: {
-			description: {
-				story:
-					'Use `counter` to connect your own counter element. The component supplies its numeric text and accessible label.',
-			},
-		},
-	},
-});
-export const AuthoredProgress = meta.story({
-	args: { output: 'progress' },
-	parameters: {
-		docs: {
-			description: {
-				story:
-					'Use `progress` to connect a native progress element. Its value, maximum, and accessible label follow the field.',
-			},
-		},
-	},
-});
-export const CustomMilestones = meta.story({
-	args: { customMilestones: true, fieldMaxlength: 40 },
-	parameters: {
-		docs: {
-			description: {
-				story:
-					'Set `proximity-values` to name your own stops. This example styles the resulting tokens without relying on color alone.',
-			},
-		},
-	},
-});
-export const FrenchLabels = meta.story({ args: { language: 'fr' } });
-export const ArabicLabels = meta.story({
-	args: { language: 'ar' },
-	parameters: {
-		docs: {
-			description: {
-				story:
-					'Arabic field labels, counts, and milestone messages in a right-to-left example. The surrounding documentation stays in English.',
-			},
-		},
-	},
-});
+export const Default = meta.story({ name: 'Playground' });
 
 export default meta;

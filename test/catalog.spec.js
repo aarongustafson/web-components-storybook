@@ -16,10 +16,10 @@ test.beforeEach(async ({ page }) => {
 	});
 });
 
-async function openStory(page, id) {
+async function openStory(page, id, args) {
 	// Playwright owns the axe run; don't race the addon's automatic scan.
 	await page.goto(
-		`/iframe.html?id=${id}&viewMode=story&globals=a11y.manual:!true`,
+		`/iframe.html?id=${id}&viewMode=story&globals=a11y.manual:!true${args ? `&args=${encodeURIComponent(args)}` : ''}`,
 	);
 	await expect(page.locator('#storybook-root .workbench')).toBeVisible({
 		timeout: 15_000,
@@ -40,6 +40,63 @@ async function waitForDatalists(context) {
 		)
 		.toBe(true);
 }
+
+test('published maxlength examples retain one configurable Playground without duplicate variants', async ({
+	page,
+	request,
+}) => {
+	const response = await request.get('/index.json');
+	const { entries } = await response.json();
+	const handwritten = Object.values(entries).filter(
+		(entry) =>
+			entry.type === 'story' &&
+			entry.importPath === './stories/maxlength.stories.js',
+	);
+	expect(handwritten).toHaveLength(1);
+	expect(handwritten[0].id).toBe('forms-maxlength-progress--default');
+	expect(handwritten[0].name).toBe('Playground');
+	const authored =
+		entries['component-examples-maxlength-progress--default-counter'];
+	expect(authored.title).toBe(handwritten[0].title);
+	expect(
+		Object.values(entries).filter(
+			(entry) => entry.type === 'docs' && entry.title === authored.title,
+		),
+	).toHaveLength(1);
+	await page.goto(
+		'/?path=/story/forms-maxlength-progress--default&globals=a11y.manual:!true',
+	);
+	const preview = page.frameLocator('#storybook-preview-iframe');
+	await expect(preview.getByLabel('Short description')).toBeVisible();
+	const control = (name) =>
+		page.getByRole('row').filter({
+			has: page.getByRole('cell', { name, exact: true }),
+		});
+	await control('fieldType').getByRole('combobox').selectOption('input');
+	await expect(
+		preview.getByLabel('Session title', { exact: true }),
+	).toBeVisible();
+	await control('output').getByRole('combobox').selectOption('progress');
+	await expect(preview.getByRole('progressbar')).toBeVisible();
+	await control('language').getByRole('combobox').selectOption('fr');
+	await expect(
+		preview.getByLabel('Titre de l’atelier', { exact: true }),
+	).toBeVisible();
+	await control('fieldMaxlength').getByRole('spinbutton').fill('40');
+	await control('fieldMaxlength').getByRole('spinbutton').press('Tab');
+	await expect(
+		preview.getByLabel('Titre de l’atelier', { exact: true }),
+	).toHaveAttribute('maxlength', '40');
+	await preview
+		.getByLabel('Titre de l’atelier', { exact: true })
+		.fill('Bonjour');
+	await expect(preview.getByRole('progressbar')).toHaveAttribute('value', '7');
+	await expect(preview.getByRole('progressbar')).toHaveAttribute('max', '40');
+	await page.getByRole('tab', { name: 'Code', exact: true }).click();
+	await expect(
+		page.getByRole('tabpanel', { name: 'Code', exact: true }),
+	).toContainText('progress=');
+});
 
 test('the welcome cards open stories in the full workbench', async ({
 	page,
@@ -141,7 +198,7 @@ test('Controls update the real field and Code shows authored HTML', async ({
 test('maxlength Docs omits example setup and preserves the component API', async ({
 	page,
 }) => {
-	await page.goto('/?path=/docs/forms-maxlength-progress--docs');
+	await page.goto('/?path=/docs/component-examples-maxlength-progress--docs');
 	const table = page
 		.frameLocator('#storybook-preview-iframe')
 		.getByRole('table')
@@ -223,7 +280,7 @@ for (const [component, exampleArgs, state, event, callback] of [
 }
 
 for (const [component, stories] of [
-	['forms-maxlength-progress', 9],
+	['component-examples-maxlength-progress', 8],
 	['navigation-tabbed-interface', 8],
 	['forms-dynamic-datalist', 8],
 ]) {
@@ -245,13 +302,13 @@ for (const [component, stories] of [
 				frames.map((frame) => new URL(frame.src).searchParams.get('id')),
 			);
 		const firstTranslation = storyIds.findIndex((id) =>
-			/--(french|arabic)-labels$/.test(id),
+			/--(french|arabic)-(labels|translation)$/.test(id),
 		);
 		expect(firstTranslation).toBeGreaterThan(0);
 		expect(
 			storyIds
 				.slice(firstTranslation)
-				.every((id) => /--(french|arabic)-labels$/.test(id)),
+				.every((id) => /--(french|arabic)-(labels|translation)$/.test(id)),
 		).toBe(true);
 		for (let index = 0; index < stories; index += 1) {
 			await docs.locator('iframe').nth(index).scrollIntoViewIfNeeded();
@@ -393,7 +450,11 @@ test('the counter follows input and native enforcement', async ({ page }) => {
 test('overrun shows an invalid state and recovers without truncation', async ({
 	page,
 }) => {
-	await openStory(page, 'forms-maxlength-progress--over-the-limit');
+	await openStory(
+		page,
+		'forms-maxlength-progress--default',
+		'fieldMaxlength:40;overrun:true;value:A practical workshop about making everyday forms easier to use',
+	);
 	const field = page.getByLabel('Short description');
 	await expect(field).toHaveAttribute('aria-invalid', 'true');
 	await expect(field).not.toHaveAttribute('maxlength');
@@ -408,7 +469,7 @@ test('overrun shows an invalid state and recovers without truncation', async ({
 test('translated counter labels inherit the example language', async ({
 	page,
 }) => {
-	await openStory(page, 'forms-maxlength-progress--french-labels');
+	await openStory(page, 'forms-maxlength-progress--default', 'language:fr');
 	await page.getByLabel('Description courte').fill('Bonjour');
 	await expect(
 		page.locator('[data-form-maxlength-progress-generated-counter]'),
@@ -418,7 +479,7 @@ test('translated counter labels inherit the example language', async ({
 
 test('French labels also cover the opt-in overrun state', async ({ page }) => {
 	await page.goto(
-		'/iframe.html?id=forms-maxlength-progress--french-labels&viewMode=story&args=overrun:true;fieldMaxlength:5;value:Bonjour',
+		'/iframe.html?id=forms-maxlength-progress--default&viewMode=story&globals=a11y.manual:!true&args=language:fr;overrun:true;fieldMaxlength:5;value:Bonjour',
 	);
 	await expect(page.getByLabel('Description courte')).toHaveAttribute(
 		'aria-invalid',
@@ -447,7 +508,7 @@ for (const [language, title, help, explanation] of [
 		page,
 	}) => {
 		await page.goto(
-			`/iframe.html?id=forms-maxlength-progress--single-line-input&viewMode=story&args=language:${language}`,
+			`/iframe.html?id=forms-maxlength-progress--default&viewMode=story&globals=a11y.manual:!true&args=fieldType:input;fieldMaxlength:60;language:${language}`,
 		);
 		await expect(page.getByLabel(title, { exact: true })).toBeVisible();
 		await expect(
@@ -458,7 +519,7 @@ for (const [language, title, help, explanation] of [
 		await expect(page.locator('.example')).toHaveAttribute('lang', language);
 
 		await page.goto(
-			`/iframe.html?id=forms-maxlength-progress--custom-milestones&viewMode=story&args=language:${language}`,
+			`/iframe.html?id=forms-maxlength-progress--default&viewMode=story&globals=a11y.manual:!true&args=customMilestones:true;fieldMaxlength:40;language:${language}`,
 		);
 		await expect(page.locator('.example')).toContainText(explanation);
 		await expect(page.locator('.example')).toHaveAttribute('lang', language);
@@ -543,7 +604,11 @@ test('tabs support keyboard activation and linear presentation', async ({
 test('maxlength alternatives use native input and authored output elements', async ({
 	page,
 }) => {
-	await openStory(page, 'forms-maxlength-progress--single-line-input');
+	await openStory(
+		page,
+		'forms-maxlength-progress--default',
+		'fieldType:input;fieldMaxlength:60',
+	);
 	const input = page.getByLabel('Session title');
 	await expect(input).toHaveAttribute('type', 'text');
 	await input.fill('Forms');
@@ -551,7 +616,7 @@ test('maxlength alternatives use native input and authored output elements', asy
 		page.locator('[data-form-maxlength-progress-generated-counter]'),
 	).toHaveText('55 characters remaining');
 
-	await openStory(page, 'forms-maxlength-progress--authored-counter');
+	await openStory(page, 'forms-maxlength-progress--default', 'output:counter');
 	await page.getByLabel('Short description').fill('Hello');
 	await expect(page.locator('form-maxlength-progress strong')).toHaveText(
 		'115',
@@ -564,7 +629,7 @@ test('maxlength alternatives use native input and authored output elements', asy
 		page.locator('[data-form-maxlength-progress-generated-counter]'),
 	).toHaveCount(0);
 
-	await openStory(page, 'forms-maxlength-progress--authored-progress');
+	await openStory(page, 'forms-maxlength-progress--default', 'output:progress');
 	await page.getByLabel('Short description').fill('Hello');
 	await expect(page.getByRole('progressbar')).toHaveAttribute('value', '5');
 	await expect(page.getByRole('progressbar')).toHaveAttribute('max', '120');
@@ -576,7 +641,11 @@ test('maxlength alternatives use native input and authored output elements', asy
 test('custom proximity milestones follow the authored stops', async ({
 	page,
 }) => {
-	await openStory(page, 'forms-maxlength-progress--custom-milestones');
+	await openStory(
+		page,
+		'forms-maxlength-progress--default',
+		'customMilestones:true;fieldMaxlength:40',
+	);
 	const component = page.locator('form-maxlength-progress');
 	const input = page.getByLabel('Short description');
 	await expect(component).toHaveAttribute('proximity', 'safe');
@@ -591,7 +660,7 @@ test('custom proximity milestones follow the authored stops', async ({
 test('maxlength Arabic example translates counts and milestone messages', async ({
 	page,
 }) => {
-	await openStory(page, 'forms-maxlength-progress--arabic-labels');
+	await openStory(page, 'forms-maxlength-progress--default', 'language:ar');
 	await expect(page.locator('.example')).toHaveAttribute('dir', 'rtl');
 	await expect(page.locator('.example')).toHaveAttribute('lang', 'ar');
 	const input = page.getByLabel('وصف مختصر');
@@ -839,16 +908,20 @@ for (const mode of ['light', 'dark', 'forced colors']) {
 			colorScheme: mode === 'dark' ? 'dark' : 'light',
 			forcedColors: mode === 'forced colors' ? 'active' : 'none',
 		});
-		for (const id of [
+		for (const example of [
 			'introduction--welcome',
-			'forms-maxlength-progress--over-the-limit',
-			'forms-maxlength-progress--arabic-labels',
+			[
+				'forms-maxlength-progress--default',
+				'overrun:true;fieldMaxlength:40;value:A practical workshop about making everyday forms easier to use',
+			],
+			['forms-maxlength-progress--default', 'language:ar'],
 			'navigation-tabbed-interface--default',
 			'navigation-tabbed-interface--arabic-labels',
 			'forms-dynamic-datalist--arabic-labels',
 			'combinations-event-proposal--default',
 		]) {
-			await openStory(page, id);
+			const [id, args] = Array.isArray(example) ? example : [example];
+			await openStory(page, id, args);
 			await expect
 				.poll(() =>
 					page.evaluate(
@@ -867,16 +940,22 @@ for (const mode of ['light', 'dark', 'forced colors']) {
 	});
 }
 
-for (const id of [
+for (const example of [
 	'introduction--welcome',
 	'forms-maxlength-progress--default',
-	'forms-maxlength-progress--over-the-limit',
-	'forms-maxlength-progress--french-labels',
-	'forms-maxlength-progress--single-line-input',
-	'forms-maxlength-progress--authored-counter',
-	'forms-maxlength-progress--authored-progress',
-	'forms-maxlength-progress--custom-milestones',
-	'forms-maxlength-progress--arabic-labels',
+	[
+		'forms-maxlength-progress--default',
+		'overrun:true;fieldMaxlength:40;value:A practical workshop about making everyday forms easier to use',
+	],
+	['forms-maxlength-progress--default', 'language:fr'],
+	['forms-maxlength-progress--default', 'fieldType:input;fieldMaxlength:60'],
+	['forms-maxlength-progress--default', 'output:counter'],
+	['forms-maxlength-progress--default', 'output:progress'],
+	[
+		'forms-maxlength-progress--default',
+		'customMilestones:true;fieldMaxlength:40',
+	],
+	['forms-maxlength-progress--default', 'language:ar'],
 	'navigation-tabbed-interface--default',
 	'navigation-tabbed-interface--linear',
 	'navigation-tabbed-interface--tabs-after-content',
@@ -892,8 +971,11 @@ for (const id of [
 	'forms-dynamic-datalist--request-failure',
 	'combinations-event-proposal--default',
 ]) {
-	test(`${id} has no detected WCAG A/AA violations`, async ({ page }) => {
-		await openStory(page, id);
+	const [id, args] = Array.isArray(example) ? example : [example];
+	test(`${id}${args ? ` (${args})` : ''} has no detected WCAG A/AA violations`, async ({
+		page,
+	}) => {
+		await openStory(page, id, args);
 		const results = await new AxeBuilder({ page })
 			.include('.workbench')
 			.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
