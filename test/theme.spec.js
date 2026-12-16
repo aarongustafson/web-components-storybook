@@ -115,6 +115,12 @@ for (const mode of ['light', 'dark', 'forced colors']) {
 		}
 		const help = await colors(page.locator('.field-help').first());
 		expect(help.foreground).toBe(help.canvasText);
+		await expect(page.locator('.example')).toHaveCSS('border-width', '0px');
+		await expect(button).toHaveCSS('border-style', 'solid');
+		await button.focus();
+		await expect(button).toBeFocused();
+		await expect(button).toHaveCSS('outline-width', '3px');
+		await expect(button).toHaveCSS('outline-style', 'solid');
 	});
 
 	test(`Docs and manager reading surfaces use system colors in ${mode}`, async ({
