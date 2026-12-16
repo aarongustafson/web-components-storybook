@@ -307,7 +307,7 @@ It doesn't update Storybook or other tooling, publish packages, or commit files.
 Updates can include major versions; review their APIs and run the checks before
 merging. Failed validation leaves the updated files available for inspection.
 
-The current component pins are maxlength progress 1.3.0, tabbed interface
+The current component pins are maxlength progress 1.3.1, tabbed interface
 3.3.0, and dynamic datalist 3.1.0. The catalog uses the preferred maxlength
 `limit-reached-message` and `limit-exceeded-message` attributes; the older
 `*-label` spellings remain supported upstream. Overrun now participates in native
