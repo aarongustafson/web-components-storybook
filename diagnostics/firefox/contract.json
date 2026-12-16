@@ -1,0 +1,50 @@
+{
+	"base": "8e7bdc8fab1331f4f3169b81acf4110b9e9e3315",
+	"scope": "One bounded Linux invocation; B default catalog prefix then A historical installed-tabs prefix; retries zero; production source and worker bytes unchanged",
+	"authorization": "Maintainer's 2026-12-16 diagnostic continuation and PR6 issuecomment-7789571184",
+	"historicalTabsSpecSha256": "c2b8352a236a1e561c0a86df6989cc4c65a5defa34905f77216a01e8d298e957",
+	"fixtureChange": "Only the retained tabs spec's relative story-readiness import path is adjusted",
+	"enrollment": "Historical A's explicit archived two-package enrollment only; no new application enrollment or registry-release assumption",
+	"mergedProducersNotReleaseEvidence": {
+		"tabbed-interface": "e4309ac9d5b73ddf7f224488846216127de656a7",
+		"dynamic-datalist": "63f96ec090065568cc333a6a7bf3b3138b1c5e4e"
+	},
+	"prefixes": {
+		"default": {
+			"expectedTests": 3,
+			"grep": "published maxlength examples retain one configurable Playground without duplicate variants|the welcome cards open stories in the full workbench|welcome links outside the manager retain native navigation"
+		},
+		"installed": {
+			"expectedTests": 4,
+			"grep": "installed catalog renders (basic-use|initial-selection|short-labels|visible-headings)$"
+		}
+	},
+	"archives": [
+		{
+			"name": "tabbed-interface",
+			"package": "@aarongustafson/tabbed-interface",
+			"file": "aarongustafson-tabbed-interface-3.3.0.tgz",
+			"producerHead": "3a549fda127aa677d0773be0c5b0e52c91053194",
+			"sha256": "271537c1815f5a986284659682dc3c296287d1c1fcadd214e17e474dcd0418e0",
+			"catalogSha256": "114008a5d47c2b9096ee2f6729e3e6c44be433717b799eff95170228be082798",
+			"fileCount": 14
+		},
+		{
+			"name": "dynamic-datalist",
+			"package": "@aarongustafson/dynamic-datalist",
+			"file": "aarongustafson-dynamic-datalist-3.1.0.tgz",
+			"producerHead": "3b3e06bf7b12e09274e7e07c338a88305713d464",
+			"sha256": "9d0c3eaa55d79341fe9bed766efb64bc69230ec0e2158fea88e44f1ba068d532",
+			"catalogSha256": "22277c466e4f28c492e591183c7dc7a2a76e3afbc53cfd12ed01caeffc839069",
+			"fileCount": 25
+		}
+	],
+	"observation": {
+		"location": "Generated storybook-static JavaScript only; original bundles and exact site maps preserved",
+		"reloads": "All original location.reload call expressions log immediately before the untouched call, classified by the pinned original lexical branch",
+		"msw": "The original resolved matching registration array, controller and worker object identities are serialized synchronously before its branch; original update rejection logged and same error rethrown",
+		"identityScope": "WeakMap identities are document-local; isController compares actual object identity with navigator.serviceWorker.controller, not scriptURL equality",
+		"limitation": "Logging and the rejection observer may perturb timing; update's unhandled rejection gains one microtask. No prevention, retry, wait, controller getter patch, worker unregister intervention, or assertion-budget change."
+	},
+	"stop": "No rerun after pass or failure. A passing prefix is not clean acceptance. A proven branch permits proposing, not applying, the smallest regression/fix."
+}
