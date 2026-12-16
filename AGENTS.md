@@ -43,6 +43,10 @@ of sibling checkouts and private workspace tooling.
 - Never describe Storybook as a genuine no-JavaScript test or automated axe
   results as proof of accessibility.
 - Add focused behavior tests before implementation. Run `npm run check`.
+- Before navigation or forced-remount tests, use `waitForStoryReady` to wait for
+  the pinned Storybook render's `finished` phase. Visible content and a hidden
+  manager spinner do not establish this; remounting a pending render can reload
+  its iframe and invalidate same-document cleanup assertions.
 - Review lifecycle cleanup, repeated work, untrusted input, dependencies,
   narrow layouts, and contrast modes before publishing.
 - Don't publish npm packages, bump component versions, or create release tags.

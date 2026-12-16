@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { existsSync } from 'node:fs';
+import { waitForStoryReady } from './story-readiness.js';
 
 const enabled = existsSync('stories/generated/maxlength.stories.js');
 const story = (id) =>
@@ -131,6 +132,10 @@ test.describe('component-owned maxlength examples', () => {
 		await expect(
 			page.getByRole('progressbar', { name: 'Content is loading...' }),
 		).toBeHidden();
+		await waitForStoryReady(
+			preview,
+			'component-examples-maxlength-progress--notification-events',
+		);
 		await preview.locator('body').evaluate(() => {
 			window.previousExample = {
 				host: document.querySelector('#event-progress'),
@@ -147,7 +152,11 @@ test.describe('component-owned maxlength examples', () => {
 			.poll(() =>
 				preview
 					.locator('#event-progress')
-					.evaluate((host) => host !== window.previousExample?.host),
+					.evaluate(
+						(host) =>
+							Boolean(window.previousExample) &&
+							host !== window.previousExample.host,
+					),
 			)
 			.toBe(true);
 		expect(

@@ -3,6 +3,11 @@ import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { enrollmentsFromEnvironment } from '../scripts/example-enrollment.js';
+import { waitForStoryReady } from './story-readiness.js';
+
+const maxlengthEnrolled = enrollmentsFromEnvironment().some(
+	(entry) => entry.name === 'form-maxlength-progress',
+);
 
 test.beforeEach(async ({ page }) => {
 	await page.addInitScript(() => {
@@ -57,12 +62,23 @@ test('published maxlength examples retain one configurable Playground without du
 	expect(handwritten[0].name).toBe('Playground');
 	const authored =
 		entries['component-examples-maxlength-progress--default-counter'];
-	expect(authored.title).toBe(handwritten[0].title);
-	expect(
-		Object.values(entries).filter(
-			(entry) => entry.type === 'docs' && entry.title === authored.title,
-		),
-	).toHaveLength(1);
+	if (maxlengthEnrolled) {
+		expect(authored).toBeDefined();
+		expect(authored.title).toBe(handwritten[0].title);
+		expect(
+			Object.values(entries).filter(
+				(entry) => entry.type === 'docs' && entry.title === authored.title,
+			),
+		).toHaveLength(1);
+	} else {
+		expect(authored).toBeUndefined();
+		expect(
+			Object.values(entries).filter(
+				(entry) =>
+					entry.type === 'docs' && entry.title === handwritten[0].title,
+			),
+		).toHaveLength(0);
+	}
 	await page.goto(
 		'/?path=/story/forms-maxlength-progress--default&globals=a11y.manual:!true',
 	);
@@ -111,6 +127,7 @@ test('the welcome cards open stories in the full workbench', async ({
 	await expect(
 		page.getByRole('progressbar', { name: 'Content is loading...' }),
 	).toBeHidden();
+	await waitForStoryReady(preview, 'introduction--welcome');
 	await page.evaluate(() => {
 		window.welcomeManagerDocument = true;
 	});
@@ -141,10 +158,9 @@ src="/iframe.html?id=introduction--welcome&viewMode=story&globals=a11y.manual:!t
 		{ times: 1 },
 	);
 	await page.goto('/embedded-welcome.html');
-	await page
-		.frameLocator('iframe[title="Welcome"]')
-		.getByRole('link', { name: /Explore character counts/ })
-		.click();
+	const preview = page.frameLocator('iframe[title="Welcome"]');
+	await waitForStoryReady(preview, 'introduction--welcome');
+	await preview.getByRole('link', { name: /Explore character counts/ }).click();
 	await expect(page).toHaveURL(
 		/\/\?path=\/story\/forms-maxlength-progress--default/,
 	);
@@ -198,6 +214,7 @@ test('Controls update the real field and Code shows authored HTML', async ({
 test('maxlength Docs omits example setup and preserves the component API', async ({
 	page,
 }) => {
+	test.skip(!maxlengthEnrolled, 'The maxlength catalog is not enrolled.');
 	await page.goto('/?path=/docs/component-examples-maxlength-progress--docs');
 	const table = page
 		.frameLocator('#storybook-preview-iframe')
@@ -287,6 +304,11 @@ for (const [component, stories] of [
 	test(`${component} Docs shows shared information once and focused examples`, async ({
 		page,
 	}) => {
+		test.skip(
+			component === 'component-examples-maxlength-progress' &&
+				!maxlengthEnrolled,
+			'The maxlength catalog is not enrolled.',
+		);
 		await page.goto(`/?path=/docs/${component}--docs`);
 		const docs = page.frameLocator('#storybook-preview-iframe');
 		await expect(
