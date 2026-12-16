@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { enrollmentsFromEnvironment } from '../scripts/example-enrollment.js';
 
 test.beforeEach(async ({ page }) => {
 	await page.addInitScript(() => {
@@ -41,8 +44,19 @@ async function waitForDatalists(context) {
 test('the welcome cards open stories in the full workbench', async ({
 	page,
 }) => {
-	await page.goto('/?path=/story/introduction--welcome');
+	await page.goto(
+		'/?path=/story/introduction--welcome&globals=a11y.manual:!true',
+	);
 	const preview = page.frameLocator('#storybook-preview-iframe');
+	await expect(
+		preview.getByRole('link', { name: /Explore character counts/ }),
+	).toBeVisible();
+	await expect(
+		page.getByRole('progressbar', { name: 'Content is loading...' }),
+	).toBeHidden();
+	await page.evaluate(() => {
+		window.welcomeManagerDocument = true;
+	});
 	await preview.getByRole('link', { name: /Explore character counts/ }).click();
 	await expect(page).toHaveURL(
 		/\/\?path=\/story\/forms-maxlength-progress--default/,
@@ -52,6 +66,7 @@ test('the welcome cards open stories in the full workbench', async ({
 			.frameLocator('#storybook-preview-iframe')
 			.getByLabel('Short description'),
 	).toBeVisible({ timeout: 15_000 });
+	expect(await page.evaluate(() => window.welcomeManagerDocument)).toBe(true);
 });
 
 test('Controls update the real field and Code shows authored HTML', async ({
@@ -246,7 +261,33 @@ test('tabbed interface Docs lists all CSS parts separately from configuration', 
 			parts.getByRole('cell', { name: `::part(${name})`, exact: true }),
 		).toBeVisible();
 	}
-	await expect(parts).toContainText('The currently selected tab');
+	const enrollment = enrollmentsFromEnvironment().find(
+		(entry) => entry.package === '@aarongustafson/tabbed-interface',
+	);
+	const manifest = JSON.parse(
+		readFileSync(
+			enrollment
+				? resolve(enrollment.runtimeRoot, enrollment.cemPath)
+				: new URL(
+						'../node_modules/@aarongustafson/tabbed-interface/custom-elements.json',
+						import.meta.url,
+					),
+			'utf8',
+		),
+	);
+	const declaration = manifest.modules
+		.flatMap((module) => module.declarations ?? [])
+		.find((entry) => entry.tagName === 'tabbed-interface');
+	expect(declaration).toBeDefined();
+	for (const part of declaration.cssParts) {
+		const row = parts.getByRole('row').filter({
+			has: docs.getByRole('cell', {
+				name: `::part(${part.name})`,
+				exact: true,
+			}),
+		});
+		await expect(row).toContainText(part.description);
+	}
 	await expect(parts.getByRole('button', { name: 'Set string' })).toHaveCount(
 		0,
 	);
@@ -358,6 +399,42 @@ test('French labels also cover the opt-in overrun state', async ({ page }) => {
 		page.locator('[data-form-maxlength-progress-generated-counter]'),
 	).toHaveText('2 caractères au-delà de la limite.');
 });
+
+for (const [language, title, help, explanation] of [
+	[
+		'fr',
+		'Titre de l’atelier',
+		'Donnez un titre court à votre atelier.',
+		'Le compteur est souligné à 50 %, en gras à 80 % et doublement souligné à la limite.',
+	],
+	[
+		'ar',
+		'عنوان ورشة العمل',
+		'اكتب عنوانا قصيرا لورشة العمل.',
+		'يظهر العداد مسطرا عند 50٪، وبخط عريض عند 80٪، ومسطرا بخطين عند بلوغ الحد.',
+	],
+]) {
+	test(`${language} Controls also translate input and milestone explanations`, async ({
+		page,
+	}) => {
+		await page.goto(
+			`/iframe.html?id=forms-maxlength-progress--single-line-input&viewMode=story&args=language:${language}`,
+		);
+		await expect(page.getByLabel(title, { exact: true })).toBeVisible();
+		await expect(
+			page.getByLabel(title, { exact: true }),
+		).toHaveAccessibleDescription(
+			`${help} ${language === 'fr' ? '60 caractères autorisés' : 'الحد الأقصى للأحرف: 60'}`,
+		);
+		await expect(page.locator('.example')).toHaveAttribute('lang', language);
+
+		await page.goto(
+			`/iframe.html?id=forms-maxlength-progress--custom-milestones&viewMode=story&args=language:${language}`,
+		);
+		await expect(page.locator('.example')).toContainText(explanation);
+		await expect(page.locator('.example')).toHaveAttribute('lang', language);
+	});
+}
 
 test('tab panels meet the tablist without a gap', async ({ page }) => {
 	for (const story of ['default', 'automatic-activation']) {

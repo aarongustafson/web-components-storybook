@@ -99,9 +99,9 @@ Firefox, and WebKit. Tests cover controls, authored source, keyboard navigation,
 counts, translations, suggestion states, and a combined form. Automated axe
 checks cover representative rendered stories.
 
-Playwright owns its axe runs and puts the interactive accessibility addon in
-manual mode for those visits, avoiding overlapping scans. Normal catalog visits
-retain the addon's automatic checks.
+Playwright puts the interactive accessibility addon in manual mode for its own
+axe checks and welcome navigation tests, avoiding background scans while a
+preview is replaced. Normal catalog visits retain the addon's automatic checks.
 
 Use `npm test -- --project=chromium` for a smaller browser run after building.
 The test runner owns its static server and refuses to reuse another process.

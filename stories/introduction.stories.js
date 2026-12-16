@@ -1,6 +1,28 @@
 import { html } from 'lit';
+import { getChannel } from 'storybook/preview-api';
+import { SELECT_STORY } from 'storybook/internal/core-events';
 import preview from '../.storybook/preview.js';
 import { workbench } from './workbench.js';
+
+function navigateStory(event) {
+	if (
+		event.defaultPrevented ||
+		event.button !== 0 ||
+		event.metaKey ||
+		event.ctrlKey ||
+		event.shiftKey ||
+		event.altKey ||
+		window.parent === window
+	) {
+		return;
+	}
+	const path = new URL(event.currentTarget.href).searchParams.get('path');
+	if (!path?.startsWith('/story/')) {
+		throw new Error('Welcome links must select a story.');
+	}
+	event.preventDefault();
+	getChannel().emit(SELECT_STORY, { storyId: path.slice('/story/'.length) });
+}
 
 const meta = preview.meta({
 	title: 'Introduction',
@@ -25,6 +47,7 @@ export const Welcome = meta.story({
 						class="component-card"
 						href="./?path=/story/forms-maxlength-progress--default"
 						target="_top"
+						@click=${navigateStory}
 					>
 						<span class="card-number">01 / Forms</span>
 						<h2>Make room for the right words.</h2>
@@ -38,6 +61,7 @@ export const Welcome = meta.story({
 						class="component-card"
 						href="./?path=/story/navigation-tabbed-interface--default"
 						target="_top"
+						@click=${navigateStory}
 					>
 						<span class="card-number">02 / Navigation</span>
 						<h2>A little structure. A clearer view.</h2>
@@ -51,6 +75,7 @@ export const Welcome = meta.story({
 						class="component-card"
 						href="./?path=/story/forms-dynamic-datalist--suggestions"
 						target="_top"
+						@click=${navigateStory}
 					>
 						<span class="card-number">03 / Forms</span>
 						<h2>A helpful suggestion, not a requirement.</h2>
@@ -77,6 +102,7 @@ export const Welcome = meta.story({
 						class="button-link"
 						href="./?path=/story/combinations-event-proposal--default"
 						target="_top"
+						@click=${navigateStory}
 					>
 						Try the combined form
 					</a>

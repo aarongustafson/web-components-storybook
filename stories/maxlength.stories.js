@@ -8,11 +8,19 @@ const translations = {
 	en: {
 		field: 'Short description',
 		help: 'Tell people what your workshop is about.',
+		inputField: 'Session title',
+		inputHelp: 'Give your workshop a short title.',
+		milestones:
+			'The count is underlined at 50%, bold at 80%, and double-underlined at the limit.',
 		attributes: {},
 	},
 	fr: {
 		field: 'Description courte',
 		help: 'Présentez votre atelier en quelques mots.',
+		inputField: 'Titre de l’atelier',
+		inputHelp: 'Donnez un titre court à votre atelier.',
+		milestones:
+			'Le compteur est souligné à 50 %, en gras à 80 % et doublement souligné à la limite.',
 		attributes: {
 			description: '{maxlength} caractères autorisés',
 			label: '{remaining} caractères restants',
@@ -26,6 +34,10 @@ const translations = {
 	ar: {
 		field: 'وصف مختصر',
 		help: 'اكتب وصفا موجزا لورشة العمل.',
+		inputField: 'عنوان ورشة العمل',
+		inputHelp: 'اكتب عنوانا قصيرا لورشة العمل.',
+		milestones:
+			'يظهر العداد مسطرا عند 50٪، وبخط عريض عند 80٪، ومسطرا بخطين عند بلوغ الحد.',
 		attributes: {
 			description: 'الحد الأقصى للأحرف: {maxlength}',
 			label: 'الأحرف المتبقية: {remaining}',
@@ -49,7 +61,7 @@ function source(args, id) {
 			: `<textarea id="${id}-message" maxlength="${args.fieldMaxlength}">${escapeAttribute(args.value)}</textarea>`;
 	const counter = args.output === 'counter';
 	const progress = args.output === 'progress';
-	return `<label for="${id}-message">${args.fieldType === 'input' ? 'Session title' : text.field}</label>
+	return `<label for="${id}-message">${args.fieldType === 'input' ? text.inputField : text.field}</label>
 ${field}
 <form-maxlength-progress
   for="${id}-message"${args.overrun ? '\n  overrun="true"' : ''}${labels}${counter ? `\n  counter="${id}-count"` : ''}${progress ? `\n  progress="${id}-progress"` : ''}${args.customMilestones ? `\n  proximity-values="${milestones}"` : ''}
@@ -118,7 +130,8 @@ Without the enhancement, the textarea still has a label and its native limit.`,
 		language: {
 			control: 'select',
 			options: ['en', 'fr', 'ar'],
-			description: "The surrounding example's language and translated labels.",
+			description:
+				"The example's language and translated labels. This doesn't translate the field's value.",
 			table: { category: 'Example setup' },
 		},
 		fieldType: { control: false, table: { disable: true } },
@@ -159,10 +172,10 @@ Without the enhancement, the textarea still has a label and its native limit.`,
 					aria-label=${args.language === 'ar' ? 'مثال تفاعلي' : args.language === 'fr' ? 'Exemple interactif' : 'Live example'}
 				>
 					<label for="${context.id}-message">
-						${args.fieldType === 'input' ? 'Session title' : text.field}
+						${args.fieldType === 'input' ? text.inputField : text.field}
 					</label>
 					<p class="field-help" id="${context.id}-help">
-						${args.fieldType === 'input' ? 'Give your workshop a short title.' : text.help}
+						${args.fieldType === 'input' ? text.inputHelp : text.help}
 					</p>
 					${
 						args.fieldType === 'input'
@@ -183,7 +196,7 @@ Without the enhancement, the textarea still has a label and its native limit.`,
 									.value=${args.value}
 								></textarea>`
 					}
-					${args.customMilestones ? html`<p class="field-help">The count is underlined at 50%, bold at 80%, and double-underlined at the limit.</p>` : nothing}
+					${args.customMilestones ? html`<p class="field-help">${text.milestones}</p>` : nothing}
 					<form-maxlength-progress
 						for="${context.id}-message"
 						overrun=${args.overrun ? 'true' : nothing}
