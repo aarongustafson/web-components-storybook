@@ -22,6 +22,7 @@ const frameId = (frame) =>
 if (catalog) {
 	test('declared helper URLs serve exact compiled bytes and preserve relative module imports', async ({
 		request,
+		page,
 	}) => {
 		for (const asset of catalog.assets) {
 			const response = await request.get(
@@ -42,6 +43,14 @@ if (catalog) {
 				)
 			).status(),
 		).toBe(404);
+		await page.goto(url('post-request'));
+		expect(
+			await page.evaluate(async () => {
+				const module =
+					await import('/component-assets/dynamic-datalist/examples/assets/mock-api.js');
+				return typeof module.installMock;
+			}),
+		).toBe('function');
 	});
 
 	for (const example of catalog.examples.filter(

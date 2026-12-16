@@ -4,6 +4,7 @@ import {
 	mkdirSync,
 	writeFileSync,
 	readFileSync,
+	readdirSync,
 	rmSync,
 	existsSync,
 	cpSync,
@@ -144,6 +145,23 @@ test('preparation generates discoverable stories and copies only eligible compon
 		story.indexOf('DefaultCounter') < story.indexOf('FrenchTranslation'),
 	);
 	assert.match(story, /Component examples\/Maxlength progress/);
+});
+
+test('planning Vite assets does not replace or remove generated stories', async (t) => {
+	const options = fixture(t);
+	const input = { cwd: options.cwd, componentRoot: options.component };
+	await prepareExamples(input);
+	const generated = join(options.cwd, 'stories/generated/maxlength.stories.js');
+	const baseline = readFileSync(generated, 'utf8');
+	options.data.examples[0].title = 'Planned but not written';
+	writeFileSync(
+		join(options.component, 'examples/catalog.json'),
+		JSON.stringify(options.data),
+	);
+	const { planExamples } = await import('../scripts/prepare-examples.js');
+	const plan = await planExamples(input);
+	assert.match(plan.components[0].outputs[0][1], /Planned but not written/);
+	assert.equal(readFileSync(generated, 'utf8'), baseline);
 });
 
 test('accepted hyphen-separated IDs generate valid exports and refuse normalized collisions before writes', async (t) => {
@@ -739,7 +757,25 @@ test('Storybook selects configured runtime and CEM roots together', async (t) =>
 		config.framework.options.customElementsManifest[0],
 		join(options.component, 'api.json'),
 	);
+	const generated = fileURLToPath(
+		new URL('../stories/generated/', import.meta.url),
+	);
+	const snapshot = () =>
+		existsSync(generated)
+			? Object.fromEntries(
+					readdirSync(generated).map((file) => [
+						file,
+						readFileSync(join(generated, file), 'utf8'),
+					]),
+				)
+			: {};
+	const before = snapshot();
 	const vite = await config.viteFinal({});
+	assert.deepEqual(
+		snapshot(),
+		before,
+		'Vite configuration must not write application stories',
+	);
 	assert.ok(
 		vite.resolve.alias.some(
 			(alias) =>

@@ -239,7 +239,7 @@ export default meta;
 	};
 }
 
-export async function prepareExamples({
+export async function planExamples({
 	cwd = root,
 	componentRoot,
 	catalogPath,
@@ -255,6 +255,11 @@ export async function prepareExamples({
 	const components = await Promise.all(
 		entries.map((entry) => prepareComponent(entry, generated, cwd)),
 	);
+	return { entries, generated, components };
+}
+
+export async function prepareExamples(options = {}) {
+	const { entries, generated, components } = await planExamples(options);
 	const outputs = new Map(
 		await Promise.all(
 			components

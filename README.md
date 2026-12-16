@@ -279,6 +279,9 @@ helper assets have a narrow public URL mapping:
 `examples/assets/mock-api.js` in the installed datalist package is served at
 `component-assets/dynamic-datalist/examples/assets/mock-api.js`. Relative imports
 between declared helpers keep their package-relative layout.
+Declare every helper needed at these URLs; undeclared files return 404 rather
+than falling back to package or checkout discovery. The two datalist helper
+modules are checked together through a native browser module import.
 
 Preparation reads the compiled `asset.output`, not the authored `asset.file`.
 Both must be canonical, component-relative `.js` paths. Only `file`/`output`
@@ -287,6 +290,9 @@ fail explicitly before generated stories change. Vite serves those exact bytes
 in development and emits the same namespaced files in production. The namespace
 is reserved; don't place other files there. After changing enrollment or helper
 bytes, restart the development server so its mapping is refreshed.
+Only `examples:prepare` writes generated stories. Vite's configuration uses the
+same read-only plan, so loading a test configuration doesn't replace the running
+application's generated files.
 
 This doesn't copy `publicFiles`, change package exports, execute catalog source
 strings, or add helpers to the component's runtime API. Registration and behavior

@@ -3,7 +3,7 @@ import {
 	enrollmentsFromEnvironment,
 	enrollmentOptionsFromEnvironment,
 } from '../scripts/example-enrollment.js';
-import { prepareExamples } from '../scripts/prepare-examples.js';
+import { planExamples } from '../scripts/prepare-examples.js';
 import { exampleAssetsPlugin } from '../scripts/example-assets.js';
 
 const enrollments = enrollmentsFromEnvironment();
@@ -36,9 +36,10 @@ export default {
 	staticDirs: ['../public'],
 	core: { disableTelemetry: true },
 	async viteFinal(config) {
-		const { assets } = await prepareExamples(
+		const { components } = await planExamples(
 			enrollmentOptionsFromEnvironment(),
 		);
+		const assets = components.flatMap((component) => component.assets);
 		return {
 			...config,
 			plugins: [...(config.plugins ?? []), exampleAssetsPlugin(assets)],
