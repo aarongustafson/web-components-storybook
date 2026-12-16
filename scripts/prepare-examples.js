@@ -132,7 +132,7 @@ async function prepareComponent(entry, generated) {
 			throw new Error(`Invalid example ID in ${entry.name}: ${example.id}`);
 		const name = example.id
 			.split('-')
-			.map((part) => part[0].toUpperCase() + part.slice(1))
+			.map((part) => part.charAt(0).toUpperCase() + part.slice(1))
 			.join('');
 		if (exports.has(name))
 			throw new Error(`Duplicate generated story in ${entry.name}: ${name}`);

@@ -104,6 +104,29 @@ test('preparation generates discoverable stories and copies only eligible compon
 	assert.match(story, /Component examples\/Maxlength progress/);
 });
 
+test('accepted hyphen-separated IDs generate valid exports and refuse normalized collisions before writes', async (t) => {
+	const options = fixture(t);
+	options.data.examples[0].id = 'default--counter';
+	options.data.examples[1].id = 'french-translation-';
+	const save = () =>
+		writeFileSync(
+			join(options.component, 'examples/catalog.json'),
+			JSON.stringify(options.data),
+		);
+	const prepare = () =>
+		prepareExamples({ cwd: options.cwd, componentRoot: options.component });
+	save();
+	assert.equal((await prepare()).count, 2);
+	const output = join(options.cwd, 'stories/generated/maxlength.stories.js');
+	const baseline = readFileSync(output, 'utf8');
+	assert.match(baseline, /export const DefaultCounter/);
+	assert.match(baseline, /export const FrenchTranslation/);
+	options.data.examples[1].id = 'default-counter';
+	save();
+	await assert.rejects(prepare(), /Duplicate generated story.*DefaultCounter/);
+	assert.equal(readFileSync(output, 'utf8'), baseline);
+});
+
 test('preparation rejects mismatched artifacts before changing generated stories', async (t) => {
 	const options = fixture(t);
 	options.data.component.version = '0.0.0';

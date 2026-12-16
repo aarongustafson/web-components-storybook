@@ -12,7 +12,7 @@ function navigateStory(event) {
 		event.ctrlKey ||
 		event.shiftKey ||
 		event.altKey ||
-		window.parent === window
+		window.frameElement?.id !== 'storybook-preview-iframe'
 	) {
 		return;
 	}

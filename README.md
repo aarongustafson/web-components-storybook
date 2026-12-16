@@ -221,6 +221,9 @@ Preparation validates all enrolled components before replacing generated files.
 Missing runtime, catalog, or CEM files, escaping paths, identity
 or version mismatches, and duplicate enrollment fail explicitly. Don't enroll
 maxlength through both the config and its legacy environment variables.
+Example IDs become JavaScript export names; repeated or trailing hyphens don't
+crash preparation. IDs that produce the same export name fail before any files
+are replaced.
 Removing an entry removes its generated stories on the next preparation.
 An empty `components` array adds no config-based enrollment; unset legacy
 variables too to disable all catalogs.

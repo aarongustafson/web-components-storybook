@@ -69,6 +69,35 @@ test('the welcome cards open stories in the full workbench', async ({
 	expect(await page.evaluate(() => window.welcomeManagerDocument)).toBe(true);
 });
 
+test('welcome links outside the manager retain native navigation', async ({
+	page,
+}) => {
+	await page.route(
+		'**/embedded-welcome.html',
+		(route) =>
+			route.fulfill({
+				contentType: 'text/html',
+				body: `<!doctype html><html lang="en"><title>Embedded preview</title>
+<iframe title="Welcome" width="900" height="700"
+src="/iframe.html?id=introduction--welcome&viewMode=story&globals=a11y.manual:!true"></iframe></html>`,
+			}),
+		{ times: 1 },
+	);
+	await page.goto('/embedded-welcome.html');
+	await page
+		.frameLocator('iframe[title="Welcome"]')
+		.getByRole('link', { name: /Explore character counts/ })
+		.click();
+	await expect(page).toHaveURL(
+		/\/\?path=\/story\/forms-maxlength-progress--default/,
+	);
+	await expect(
+		page
+			.frameLocator('#storybook-preview-iframe')
+			.getByLabel('Short description'),
+	).toBeVisible({ timeout: 15_000 });
+});
+
 test('Controls update the real field and Code shows authored HTML', async ({
 	page,
 }) => {
