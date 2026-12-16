@@ -17,6 +17,7 @@ import {
 	readExampleEnrollments,
 	enrollmentOptionsFromEnvironment,
 } from './example-enrollment.js';
+import { readExampleAssets } from './example-assets.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 
@@ -71,7 +72,7 @@ async function validateInput(component, path, label) {
 	return file;
 }
 
-async function prepareComponent(entry, generated) {
+async function prepareComponent(entry, generated, cwd) {
 	const component = entry.runtimeRoot;
 	const catalogFile = componentPath(component, entry.catalogPath, 'Catalog');
 	if (!existsSync(catalogFile) || !(await stat(catalogFile)).isFile()) {
@@ -140,11 +141,7 @@ async function prepareComponent(entry, generated) {
 		exports.add(name);
 		return { ...example, exportName: name };
 	});
-	if (catalog.assets?.length && prepared.length) {
-		throw new Error(
-			`Example assets for ${entry.name} require an explicit public-file URL mapping; asset serving is not supported by this pilot yet.`,
-		);
-	}
+	const assets = await readExampleAssets(entry, catalog, cwd, prepared.length);
 	const imports = await Promise.all(
 		prepared.map((example, index) =>
 			behaviorImport(example, component, entry.demoBase, generated, index),
@@ -234,6 +231,7 @@ export default meta;
 	};
 	return {
 		count: examples.length,
+		assets,
 		outputs: [
 			[`${key}.stories.js`, source],
 			[`${key}-data.js`, `export default ${JSON.stringify(content)};\n`],
@@ -255,7 +253,7 @@ export async function prepareExamples({
 	});
 	const generated = resolve(cwd, 'stories/generated');
 	const components = await Promise.all(
-		entries.map((entry) => prepareComponent(entry, generated)),
+		entries.map((entry) => prepareComponent(entry, generated, cwd)),
 	);
 	const outputs = new Map(
 		await Promise.all(
@@ -290,6 +288,7 @@ export async function prepareExamples({
 		}
 	}
 	return {
+		assets: components.flatMap((component) => component.assets),
 		count: components.reduce((total, component) => total + component.count, 0),
 		mode: entries.length
 			? entries.length === 1

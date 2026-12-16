@@ -273,12 +273,37 @@ errors.
 Only trusted, build-generated component HTML enters the static-markup renderer;
 reader-supplied values must continue using safe Lit bindings.
 
-The adapter supports explicitly enrolled inline examples. Eligible document contexts and
-catalogs declaring assets are rejected until public-file URL mapping and
-document rendering are implemented and validated. Examples marked
+The adapter supports explicitly enrolled inline examples. Declared JavaScript
+helper assets have a narrow public URL mapping:
+`component-assets/<component-name>/<asset.output>`. For example,
+`examples/assets/mock-api.js` in the installed datalist package is served at
+`component-assets/dynamic-datalist/examples/assets/mock-api.js`. Relative imports
+between declared helpers keep their package-relative layout.
+
+Preparation reads the compiled `asset.output`, not the authored `asset.file`.
+Both must be canonical, component-relative `.js` paths. Only `file`/`output`
+pairs are accepted; missing files, symlinks, unsafe paths, and URL collisions
+fail explicitly before generated stories change. Vite serves those exact bytes
+in development and emits the same namespaced files in production. The namespace
+is reserved; don't place other files there. After changing enrollment or helper
+bytes, restart the development server so its mapping is refreshed.
+
+This doesn't copy `publicFiles`, change package exports, execute catalog source
+strings, or add helpers to the component's runtime API. Registration and behavior
+imports still use Vite's normal module graph and the existing root-scoped
+`mount(root)`/cleanup contract. Images, other asset kinds, and eligible document
+contexts remain unsupported and fail preparation. Examples marked
 `storybook: false` remain excluded, including the document pilots and CDN
 registration demonstrations. Generic control mappings and conversion of the
 other components' authored examples are not implemented.
+
+The installed-artifact browser gate in `test/module-assets.spec.js` runs only
+when the datalist catalog is explicitly enrolled. Its concurrent-root and
+bodyless-POST probes also require copying
+`test/fixtures/concurrent-examples.stories.js` into `stories/test-fixtures/` in
+the isolated test checkout. That fixture imports the shipped behavior modules;
+it never executes catalog source strings. Neither the fixture nor a new
+tabs/datalist enrollment is part of the default Storybook.
 
 The current maxlength catalog location is a pilot-specific convention, not a
 promise that other packages publish the same path or provide an npm catalog

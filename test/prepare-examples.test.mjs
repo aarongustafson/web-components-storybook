@@ -12,7 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { build } from 'vite';
+import { build, createServer } from 'vite';
 import { prepareExamples } from '../scripts/prepare-examples.js';
 import { sourceCode } from '../adapter/component-examples.js';
 
@@ -251,6 +251,162 @@ test('preparation excludes document opt-outs and refuses unsupported eligible co
 	save();
 	await assert.rejects(prepare(), /asset.*mapping/i);
 	assert.equal(readFileSync(output, 'utf8'), baseline);
+});
+
+test('declared JS helpers map compiled output bytes without authored inputs and serve unchanged relative modules', async (t) => {
+	const options = fixture(t);
+	const bytes = 'export { answer } from "./responses.js";\n';
+	mkdirSync(join(options.component, 'examples/assets'));
+	writeFileSync(join(options.component, 'examples/assets/mock-api.js'), bytes);
+	writeFileSync(
+		join(options.component, 'examples/assets/responses.js'),
+		'export const answer = 42;\n',
+	);
+	options.data.assets = ['mock-api', 'responses'].map((name) => ({
+		file: `assets/${name}.js`,
+		output: `examples/assets/${name}.js`,
+	}));
+	writeFileSync(
+		join(options.component, 'examples/catalog.json'),
+		JSON.stringify(options.data),
+	);
+	const { assets } = await prepareExamples({
+		cwd: options.cwd,
+		componentRoot: options.component,
+	});
+	const { exampleAssetsPlugin } = await import('../scripts/example-assets.js');
+	const prefix = 'component-assets/form-maxlength-progress/examples/assets/';
+	assert.equal(assets.length, 2);
+	assert.equal(assets[0].fileName, `${prefix}mock-api.js`);
+	assert.equal(assets[0].source.toString(), bytes);
+	const server = await createServer({
+		configFile: false,
+		root: options.cwd,
+		server: { host: '127.0.0.1', port: 0 },
+		plugins: [exampleAssetsPlugin(assets)],
+	});
+	t.after(() => server.close());
+	await server.listen();
+	const base = `http://127.0.0.1:${server.httpServer.address().port}/`;
+	for (const asset of assets) {
+		const response = await fetch(new URL(asset.fileName, base));
+		assert.match(response.headers.get('content-type'), /javascript/);
+		assert.deepEqual(Buffer.from(await response.arrayBuffer()), asset.source);
+	}
+	assert.equal(
+		(await fetch(new URL(`${prefix}undeclared.js`, base))).status,
+		404,
+	);
+	await build({
+		configFile: false,
+		root: options.cwd,
+		logLevel: 'silent',
+		plugins: [exampleAssetsPlugin(assets)],
+		build: {
+			outDir: 'dist',
+			lib: { entry: join(options.component, 'define.js'), formats: ['es'] },
+		},
+	});
+	for (const asset of assets)
+		assert.deepEqual(
+			readFileSync(join(options.cwd, 'dist', asset.fileName)),
+			asset.source,
+		);
+	await assert.rejects(
+		build({
+			configFile: false,
+			root: options.cwd,
+			logLevel: 'silent',
+			plugins: [
+				{
+					name: 'collision',
+					generateBundle() {
+						this.emitFile({
+							type: 'asset',
+							fileName: assets[0].fileName,
+							source: 'other',
+						});
+					},
+				},
+				exampleAssetsPlugin(assets),
+			],
+			build: {
+				write: false,
+				lib: { entry: join(options.component, 'define.js'), formats: ['es'] },
+			},
+		}),
+		/asset.*collision/i,
+	);
+});
+
+test('JS asset validation fails before replacing output on unsafe paths, missing files, symlinks, kinds and collisions', async (t) => {
+	const options = fixture(t);
+	const prepare = () =>
+		prepareExamples({ cwd: options.cwd, componentRoot: options.component });
+	await prepare();
+	const generated = join(options.cwd, 'stories/generated/maxlength.stories.js');
+	const baseline = readFileSync(generated, 'utf8');
+	mkdirSync(join(options.component, 'examples/assets'));
+	writeFileSync(
+		join(options.component, 'examples/assets/mock.js'),
+		'export {};\n',
+	);
+	symlinkSync('mock.js', join(options.component, 'examples/assets/link.js'));
+	symlinkSync('assets', join(options.component, 'examples/linked'));
+	const valid = { file: 'assets/mock.js', output: 'examples/assets/mock.js' };
+	const publicFile = join(
+		options.cwd,
+		'public/component-assets/form-maxlength-progress/examples/assets/mock.js',
+	);
+	mkdirSync(join(publicFile, '..'), { recursive: true });
+	writeFileSync(publicFile, 'existing public file');
+	for (const [assets, message] of [
+		[[valid], /asset.*collision/i],
+		[[{ ...valid, output: '../outside.js' }], /asset.*path/i],
+		[
+			[{ ...valid, output: 'examples/../examples/assets/mock.js' }],
+			/asset.*path/i,
+		],
+		[[{ ...valid, output: '/absolute.js' }], /asset.*path/i],
+		[[{ ...valid, output: 'examples/assets/%2e%2e.js' }], /asset.*path/i],
+		[[{ ...valid, output: 'examples/assets/mock.js?raw' }], /asset.*path/i],
+		[[{ ...valid, output: 'examples\\assets\\mock.js' }], /asset.*path/i],
+		[[{ ...valid, file: 'https://example.test/helper.js' }], /asset.*path/i],
+		[[{ ...valid, output: 'examples/assets/missing.js' }], /asset.*missing/i],
+		[[{ ...valid, output: 'examples/assets/link.js' }], /asset.*symlink/i],
+		[[{ ...valid, output: 'examples/linked/mock.js' }], /asset.*symlink/i],
+		[[{ ...valid, output: 'examples/assets/image.png' }], /asset.*mapping/i],
+		[[{ ...valid, kind: 'document' }], /asset.*mapping/i],
+		[{}, /assets.*array/i],
+	]) {
+		options.data.assets = assets;
+		writeFileSync(
+			join(options.component, 'examples/catalog.json'),
+			JSON.stringify(options.data),
+		);
+		await assert.rejects(prepare(), message);
+		assert.equal(readFileSync(generated, 'utf8'), baseline);
+	}
+	rmSync(publicFile);
+	options.data.assets = [valid, valid];
+	writeFileSync(
+		join(options.component, 'examples/catalog.json'),
+		JSON.stringify(options.data),
+	);
+	await assert.rejects(prepare(), /asset.*collision/i);
+	assert.equal(readFileSync(generated, 'utf8'), baseline);
+	options.data.assets = [valid];
+	writeFileSync(
+		join(options.component, 'examples/catalog.json'),
+		JSON.stringify(options.data),
+	);
+	await prepare();
+	const linkedRoot = join(options.root, 'linked-component');
+	symlinkSync(options.component, linkedRoot);
+	await assert.rejects(
+		prepareExamples({ cwd: options.cwd, componentRoot: linkedRoot }),
+		/asset.*symlink/i,
+	);
 });
 
 test('explicit local mode reports a missing catalog with an actionable diagnostic', async (t) => {

@@ -1,5 +1,10 @@
 import { resolve } from 'node:path';
-import { enrollmentsFromEnvironment } from '../scripts/example-enrollment.js';
+import {
+	enrollmentsFromEnvironment,
+	enrollmentOptionsFromEnvironment,
+} from '../scripts/example-enrollment.js';
+import { prepareExamples } from '../scripts/prepare-examples.js';
+import { exampleAssetsPlugin } from '../scripts/example-assets.js';
 
 const enrollments = enrollmentsFromEnvironment();
 const packages = [
@@ -31,8 +36,12 @@ export default {
 	staticDirs: ['../public'],
 	core: { disableTelemetry: true },
 	async viteFinal(config) {
+		const { assets } = await prepareExamples(
+			enrollmentOptionsFromEnvironment(),
+		);
 		return {
 			...config,
+			plugins: [...(config.plugins ?? []), exampleAssetsPlugin(assets)],
 			resolve: {
 				...config.resolve,
 				alias: [
