@@ -224,8 +224,13 @@ to publish. Asset-free inline enrollment doesn't require demo HTML or even
 the `demo/` directory. Referenced behavior modules must still exist inside
 the selected package, and Vite must be able to bundle their dependencies.
 
-Use the same fields to enroll `tabbed-interface` or `dynamic-datalist` once
-their generated catalogs are available. Each entry must name the actual tag,
+The official `tabbed-interface` 3.3.1 and `dynamic-datalist` 3.1.1 packages now
+include their authored catalogs. Their installed catalog hashes and npm
+integrity metadata are recorded in
+[catalog-provenance.json](.storybook/catalog-provenance.json). That verification
+record doesn't enroll them or resolve the outstanding adapter, navigation, and
+review gates. Use the same enrollment fields when those gates pass and adoption
+is approved. Each entry must name the actual tag,
 package, and registration export recorded in its catalog. Catalog locations
 are explicit inputs, not assumed npm exports. Keep the title stable to preserve
 story URLs. The maxlength title above preserves the existing pilot URLs.
@@ -343,7 +348,7 @@ Updates can include major versions; review their APIs and run the checks before
 merging. Failed validation leaves the updated files available for inspection.
 
 The current component pins are maxlength progress 1.3.1, tabbed interface
-3.3.0, and dynamic datalist 3.1.0. The catalog uses the preferred maxlength
+3.3.1, and dynamic datalist 3.1.1. The catalog uses the preferred maxlength
 `limit-reached-message` and `limit-exceeded-message` attributes; the older
 `*-label` spellings remain supported upstream. Overrun now participates in native
 constraint validation. Tabbed interface's deprecated `fixed-tabs` API isn't

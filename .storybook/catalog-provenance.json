@@ -1,0 +1,24 @@
+{
+	"schemaVersion": 1,
+	"source": "official npm releases",
+	"packages": [
+		{
+			"package": "@aarongustafson/tabbed-interface",
+			"version": "3.3.1",
+			"tarball": "https://registry.npmjs.org/@aarongustafson/tabbed-interface/-/tabbed-interface-3.3.1.tgz",
+			"integrity": "sha512-lfmsbaSBWKMV5Keca5IzRL2N3/GUWw4QwOPzU38oAifE59xemZk7Xm1nX1NMlYVTup1C3l9AhJ0orTf2NUfHgQ==",
+			"archiveSha256": "508b8dfe4f524c8290b0663e8496e842c0da8df4f243743ae11edaa53fb85033",
+			"catalogPath": "examples/catalog.json",
+			"catalogSha256": "6f8b51c087acab495ad6e14ccd12ac3e930bc170abc122c74bace9ef8065897d"
+		},
+		{
+			"package": "@aarongustafson/dynamic-datalist",
+			"version": "3.1.1",
+			"tarball": "https://registry.npmjs.org/@aarongustafson/dynamic-datalist/-/dynamic-datalist-3.1.1.tgz",
+			"integrity": "sha512-ZD0bvPN0aG+gnbvRGFijn4SnEsPu6JH9lUyBXwAgtcApJtMr3sE6zZTIMZuSoEAoIL1AVWgBwsGIwRkC34AX0w==",
+			"archiveSha256": "4b675145b3b50f477605d290a821a050d32c262f774ee1b20051790c27795ff6",
+			"catalogPath": "examples/catalog.json",
+			"catalogSha256": "cc6dc01cfc89cdfc60a1fe810fb4aacb93ad92961545c7e0dd76163025ab2d5b"
+		}
+	]
+}
