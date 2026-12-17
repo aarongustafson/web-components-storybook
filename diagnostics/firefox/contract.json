@@ -1,5 +1,10 @@
 {
 	"base": "8e7bdc8fab1331f4f3169b81acf4110b9e9e3315",
+	"setupOnlyAttempt": {
+		"run": 49936597773,
+		"result": "Preserved as diagnostic serve config-path setup failure; zero story tests executed",
+		"correctionAuthorization": "2026-12-16: correct administrative server setup, smoke-test actual readiness and target URLs before dispatch, then one actual bounded Linux capture"
+	},
 	"scope": "One bounded Linux invocation; B default catalog prefix then A historical installed-tabs prefix; retries zero; production source and worker bytes unchanged",
 	"authorization": "Maintainer's 2026-12-16 diagnostic continuation and PR6 issuecomment-7789571184",
 	"historicalTabsSpecSha256": "c2b8352a236a1e561c0a86df6989cc4c65a5defa34905f77216a01e8d298e957",

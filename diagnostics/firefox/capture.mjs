@@ -23,6 +23,7 @@ for (const name of [
 	'STORYBOOK_MAXLENGTH_CATALOG',
 	'STORYBOOK_EXAMPLES_CONFIG',
 	'STORYBOOK_INSTALLED_ARTIFACT_TESTS',
+	'FIREFOX_DIAGNOSTIC_SMOKE',
 ])
 	delete inheritedEnv[name];
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
