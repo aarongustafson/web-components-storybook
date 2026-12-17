@@ -1,8 +1,13 @@
-import { html } from 'lit';
+import { html, nothing } from 'lit';
 import { getChannel } from 'storybook/preview-api';
 import { SELECT_STORY } from 'storybook/internal/core-events';
 import preview from '../.storybook/preview.js';
 import { workbench } from './workbench.js';
+
+const warningStory =
+	__COMPONENT_STORIES__['content-warning']?.['single-warning-type'];
+const dropzoneStory =
+	__COMPONENT_STORIES__['form-dropzone']?.['single-file-picker'];
 
 function navigateStory(event) {
 	if (
@@ -40,7 +45,9 @@ export const Welcome = meta.story({
 			},
 			html`
 				<p class="pilot-label">
-					A working catalog · 5 components + 1 combination
+					A working catalog ·
+					${3 + Number(Boolean(warningStory)) + Number(Boolean(dropzoneStory))}
+					components + 1 combination
 				</p>
 				<div class="component-grid">
 					<a
@@ -86,30 +93,40 @@ export const Welcome = meta.story({
 						<code>&lt;dynamic-datalist&gt;</code>
 						<span class="card-link">Explore suggestions →</span>
 					</a>
-					<a
-						class="component-card"
-						href="./?path=/story/component-examples-content-warning--single-warning-type"
-						target="_top"
-						@click=${navigateStory}
-					>
-						<span class="card-number">04 / Content</span>
-						<h2>Let readers choose when to reveal.</h2>
-						<p>Warnings, inline content, and authored reveal labels.</p>
-						<code>&lt;content-warning&gt;</code>
-						<span class="card-link">Explore content warnings →</span>
-					</a>
-					<a
-						class="component-card"
-						href="./?path=/story/component-examples-form-dropzone--single-file-picker"
-						target="_top"
-						@click=${navigateStory}
-					>
-						<span class="card-number">05 / Forms</span>
-						<h2>A native file picker, with room to drop.</h2>
-						<p>File selection, image previews, and translated feedback.</p>
-						<code>&lt;form-dropzone&gt;</code>
-						<span class="card-link">Explore file selection →</span>
-					</a>
+					${
+						warningStory
+							? html`<a
+									class="component-card"
+									href="./?path=/story/${warningStory}"
+									target="_top"
+									@click=${navigateStory}
+								>
+									<span class="card-number">04 / Content</span>
+									<h2>Let readers choose when to reveal.</h2>
+									<p>Warnings, inline content, and authored reveal labels.</p>
+									<code>&lt;content-warning&gt;</code>
+									<span class="card-link">Explore content warnings →</span>
+								</a>`
+							: nothing
+					}
+					${
+						dropzoneStory
+							? html`<a
+									class="component-card"
+									href="./?path=/story/${dropzoneStory}"
+									target="_top"
+									@click=${navigateStory}
+								>
+									<span class="card-number">05 / Forms</span>
+									<h2>A native file picker, with room to drop.</h2>
+									<p>
+										File selection, image previews, and translated feedback.
+									</p>
+									<code>&lt;form-dropzone&gt;</code>
+									<span class="card-link">Explore file selection →</span>
+								</a>`
+							: nothing
+					}
 				</div>
 				<section class="combination-banner" aria-labelledby="combination-title">
 					<div>

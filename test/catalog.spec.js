@@ -444,6 +444,7 @@ test('Docs keeps different suggestion scenarios isolated', async ({ page }) => {
 	await docs.locator('iframe').first().scrollIntoViewIfNeeded();
 	const suggestions = docs.frameLocator('iframe').first();
 	await expect(suggestions.locator('input')).toBeVisible();
+	await waitForDatalists(suggestions);
 	await suggestions.locator('input').pressSequentially('oak');
 	await expect(suggestions.locator('datalist option')).not.toHaveCount(0);
 	const original = await suggestions
@@ -454,6 +455,7 @@ test('Docs keeps different suggestion scenarios isolated', async ({ page }) => {
 		.scrollIntoViewIfNeeded();
 	const delayed = docs.frameLocator('iframe[src*="--loading-errors"]');
 	await expect(delayed.locator('input')).toBeVisible();
+	await waitForDatalists(delayed);
 	await delayed.locator('input').pressSequentially('oak');
 	await expect(delayed.getByRole('status')).toContainText('Error');
 	await expect(delayed.locator('datalist option')).toHaveText(['Home']);

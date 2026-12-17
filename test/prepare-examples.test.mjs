@@ -38,6 +38,27 @@ test('default enrollment selects all five official component catalogs', async ()
 	);
 });
 
+test('welcome navigation includes only eligible stories with the selected titles, and clears for empty enrollment', async (t) => {
+	const options = fixture(t);
+	const enrollmentPath = saveEnrollment(options, [
+		enrollment({ title: 'Custom/Published examples' }),
+	]);
+	const config = await configuredStorybook(t, enrollmentPath);
+	const selected = await config.viteFinal({});
+	assert.deepEqual(JSON.parse(selected.define.__COMPONENT_STORIES__), {
+		'form-maxlength-progress': {
+			'default-counter': 'custom-published-examples--default-counter',
+			'french-translation': 'custom-published-examples--french-translation',
+		},
+	});
+	writeFileSync(
+		enrollmentPath,
+		JSON.stringify({ schemaVersion: 1, components: [] }),
+	);
+	const empty = await config.viteFinal({});
+	assert.deepEqual(JSON.parse(empty.define.__COMPONENT_STORIES__), {});
+});
+
 test('generated Docs preserves manifest CSS parts without turning configuration into styling controls', async (t) => {
 	const options = fixture(t);
 	writeFileSync(

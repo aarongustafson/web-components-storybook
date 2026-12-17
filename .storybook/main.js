@@ -36,12 +36,23 @@ export default {
 	staticDirs: ['../public'],
 	core: { disableTelemetry: true },
 	async viteFinal(config) {
-		const { components } = await planExamples(
+		const { entries, components } = await planExamples(
 			enrollmentOptionsFromEnvironment(),
 		);
 		const assets = components.flatMap((component) => component.assets);
 		return {
 			...config,
+			define: {
+				...config.define,
+				__COMPONENT_STORIES__: JSON.stringify(
+					Object.fromEntries(
+						entries.map((entry, index) => [
+							entry.name,
+							components[index].storyIds,
+						]),
+					),
+				),
+			},
 			plugins: [...(config.plugins ?? []), exampleAssetsPlugin(assets)],
 			resolve: {
 				...config.resolve,

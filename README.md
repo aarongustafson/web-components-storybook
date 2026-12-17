@@ -191,6 +191,8 @@ preparation without replacing existing generated stories.
 To disable generated catalogs, select a config containing
 `{"schemaVersion":1,"components":[]}` and unset both legacy selectors.
 Only the three Playgrounds, introduction, and combined-form story remain.
+Welcome cards follow the selected enrollment and its configured titles; cards
+for unavailable package examples are omitted.
 
 #### Enroll other inline catalogs
 

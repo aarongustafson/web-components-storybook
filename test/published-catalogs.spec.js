@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { enrollmentsFromEnvironment } from '../scripts/example-enrollment.js';
 import { sourceCode } from '../adapter/component-examples.js';
 import { waitForStoryReady } from './story-readiness.js';
+import { toId } from 'storybook/internal/csf';
 
 const enrollments = enrollmentsFromEnvironment();
 const catalogs = enrollments.map((entry) => ({
@@ -13,7 +14,43 @@ const catalogs = enrollments.map((entry) => ({
 	),
 }));
 const storyId = (name, example) =>
-	`component-examples-${name === 'form-maxlength-progress' ? 'maxlength-progress' : name}--${example}`;
+	toId(enrollments.find((entry) => entry.name === name).title, example);
+const hasExample = (name, id) =>
+	catalogs.some(
+		(entry) =>
+			entry.name === name &&
+			entry.catalog.examples.some(
+				(example) => example.id === id && example.storybook !== false,
+			),
+	);
+
+test('welcome cards link only to available stories under the selected enrollment', async ({
+	page,
+	request,
+}) => {
+	const { entries } = await (await request.get('/index.json')).json();
+	await page.goto(
+		'/iframe.html?id=introduction--welcome&viewMode=story&globals=a11y.manual:!true',
+	);
+	await waitForStoryReady(page, 'introduction--welcome');
+	const links = await page
+		.locator('.component-card')
+		.evaluateAll((cards) =>
+			cards.map((card) =>
+				new URL(card.href).searchParams.get('path').slice('/story/'.length),
+			),
+		);
+	for (const id of links) expect(entries[id]?.type).toBe('story');
+	for (const name of ['content-warning', 'form-dropzone']) {
+		const entry = enrollments.find((entry) => entry.name === name);
+		const example =
+			name === 'content-warning' ? 'single-warning-type' : 'single-file-picker';
+		const id = entry ? storyId(name, example) : null;
+		await expect(
+			page.locator('.component-card').filter({ hasText: `<${name}>` }),
+		).toHaveCount(id && entries[id] ? 1 : 0);
+	}
+});
 
 test('published catalogs replace handwritten variants and share one Docs page per component', async ({
 	request,
@@ -37,7 +74,7 @@ test('published catalogs replace handwritten variants and share one Docs page pe
 			indexed.filter(
 				(story) => story.type === 'docs' && story.title === entry.title,
 			),
-		).toHaveLength(1);
+		).toHaveLength(examples.length ? 1 : 0);
 		for (const excluded of entry.catalog.examples.filter(
 			(example) => example.storybook === false,
 		)) {
@@ -63,9 +100,10 @@ test('published catalogs replace handwritten variants and share one Docs page pe
 for (const entry of catalogs.filter(
 	(entry) => entry.name !== 'form-maxlength-progress',
 )) {
-	for (const example of entry.catalog.examples.filter(
+	const examples = entry.catalog.examples.filter(
 		(example) => example.storybook !== false,
-	)) {
+	);
+	for (const example of examples) {
 		test(`${entry.name}/${example.id} renders its published markup and registration`, async ({
 			page,
 		}) => {
@@ -99,9 +137,8 @@ for (const entry of catalogs.filter(
 		page,
 	}) => {
 		const example =
-			entry.catalog.examples.find(
-				(example) => example.storybook !== false && example.behaviorPath,
-			) ?? entry.catalog.examples[0];
+			examples.find((example) => example.behaviorPath) ?? examples[0];
+		test.skip(!example, 'The selected catalog has no eligible examples.');
 		const id = storyId(entry.name, example.id);
 		await page.goto(`/?path=/story/${id}&globals=a11y.manual:!true`);
 		const preview = page.frameLocator('#storybook-preview-iframe');
@@ -117,8 +154,8 @@ test('published warning feedback responds to keyboard reveal', async ({
 	page,
 }) => {
 	test.skip(
-		!enrollments.some((entry) => entry.name === 'content-warning'),
-		'The warning catalog is not enrolled.',
+		!hasExample('content-warning', 'tracking-reveals'),
+		'The warning feedback example is not enrolled.',
 	);
 	const id = storyId('content-warning', 'tracking-reveals');
 	await page.goto(
@@ -140,8 +177,8 @@ test('published dropzone behavior reports selection and native reset', async ({
 	page,
 }) => {
 	test.skip(
-		!enrollments.some((entry) => entry.name === 'form-dropzone'),
-		'The dropzone catalog is not enrolled.',
+		!hasExample('form-dropzone', 'single-file-picker'),
+		'The file-picker example is not enrolled.',
 	);
 	const id = storyId('form-dropzone', 'single-file-picker');
 	await page.goto(
@@ -169,8 +206,8 @@ test('published datalist fixtures supply the first bootstrap response', async ({
 	page,
 }) => {
 	test.skip(
-		!enrollments.some((entry) => entry.name === 'dynamic-datalist'),
-		'The datalist catalog is not enrolled.',
+		!hasExample('dynamic-datalist', 'bootstrap'),
+		'The bootstrap example is not enrolled.',
 	);
 	await page.goto(
 		`/iframe.html?id=${storyId('dynamic-datalist', 'bootstrap')}&viewMode=story&globals=a11y.manual:!true`,
@@ -187,8 +224,8 @@ test('published tabs presentation controls preserve entered data and the field n
 	page,
 }) => {
 	test.skip(
-		!enrollments.some((entry) => entry.name === 'tabbed-interface'),
-		'The tabs catalog is not enrolled.',
+		!hasExample('tabbed-interface', 'presentation-control'),
+		'The presentation example is not enrolled.',
 	);
 	const id = storyId('tabbed-interface', 'presentation-control');
 	await page.goto(
@@ -221,8 +258,8 @@ test('published tabs method controls work and release old listeners on remount',
 	page,
 }) => {
 	test.skip(
-		!enrollments.some((entry) => entry.name === 'tabbed-interface'),
-		'The tabs catalog is not enrolled.',
+		!hasExample('tabbed-interface', 'select-with-methods'),
+		'The methods example is not enrolled.',
 	);
 	const id = storyId('tabbed-interface', 'select-with-methods');
 	await page.goto(
@@ -233,16 +270,16 @@ test('published tabs method controls work and release old listeners on remount',
 	await expect(page.locator('#programmatic-output')).toHaveText(
 		'Current tab: 1',
 	);
-	await page.locator('#programmatic-demo').evaluate((host) => {
+	await page.locator('#programmatic-demo').evaluate((host, storyId) => {
 		window.oldMethods = {
 			host,
 			controls: document.querySelector('#selection-controls'),
 			output: document.querySelector('#programmatic-output'),
 		};
 		window.__STORYBOOK_ADDONS_CHANNEL__.emit('forceRemount', {
-			storyId: 'component-examples-tabbed-interface--select-with-methods',
+			storyId,
 		});
-	});
+	}, id);
 	await expect
 		.poll(() =>
 			page

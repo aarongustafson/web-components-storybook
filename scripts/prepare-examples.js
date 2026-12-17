@@ -11,6 +11,7 @@ import { existsSync } from 'node:fs';
 import { resolve, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { format } from 'prettier';
+import { toId } from 'storybook/internal/csf';
 import {
 	componentPath,
 	requireContained,
@@ -257,6 +258,9 @@ export default meta;
 	};
 	return {
 		count: examples.length,
+		storyIds: Object.fromEntries(
+			prepared.map((example) => [example.id, toId(entry.title, example.id)]),
+		),
 		assets,
 		outputs: [
 			[`${key}.stories.js`, source],
