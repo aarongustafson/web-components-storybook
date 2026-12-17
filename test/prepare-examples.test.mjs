@@ -16,8 +16,56 @@ import { test } from 'node:test';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { build, createServer } from 'vite';
-import { prepareExamples } from '../scripts/prepare-examples.js';
+import { prepareExamples, planExamples } from '../scripts/prepare-examples.js';
 import { sourceCode } from '../adapter/component-examples.js';
+
+test('default enrollment selects all five official component catalogs', async () => {
+	const repository = fileURLToPath(new URL('../', import.meta.url));
+	const plan = await planExamples({
+		cwd: repository,
+		enrollmentPath: '.storybook/examples.json',
+	});
+	assert.deepEqual(plan.entries.map((entry) => entry.name).sort(), [
+		'content-warning',
+		'dynamic-datalist',
+		'form-dropzone',
+		'form-maxlength-progress',
+		'tabbed-interface',
+	]);
+	assert.deepEqual(
+		plan.components.map((component) => component.count),
+		[8, 13, 10, 15, 7],
+	);
+});
+
+test('generated Docs preserves manifest CSS parts without turning configuration into styling controls', async (t) => {
+	const options = fixture(t);
+	writeFileSync(
+		join(options.component, 'custom-elements.json'),
+		JSON.stringify({
+			modules: [
+				{
+					declarations: [
+						{
+							tagName: 'form-maxlength-progress',
+							cssParts: [
+								{ name: 'counter', description: 'The counter output.' },
+							],
+						},
+					],
+				},
+			],
+		}),
+	);
+	await prepareExamples({ cwd: options.cwd, componentRoot: options.component });
+	const source = readFileSync(
+		join(options.cwd, 'stories/generated/maxlength.stories.js'),
+		'utf8',
+	);
+	assert.match(source, /'counter-part'|"counter-part"/);
+	assert.match(source, /::part\(counter\)/);
+	assert.match(source, /css shadow parts/);
+});
 
 function fixture(t) {
 	const root = mkdtempSync(join(tmpdir(), 'storybook-examples-'));

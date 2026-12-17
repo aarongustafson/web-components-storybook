@@ -40,7 +40,7 @@ export const Welcome = meta.story({
 			},
 			html`
 				<p class="pilot-label">
-					A working pilot · 3 components + 1 combination
+					A working catalog · 5 components + 1 combination
 				</p>
 				<div class="component-grid">
 					<a
@@ -85,6 +85,30 @@ export const Welcome = meta.story({
 						</p>
 						<code>&lt;dynamic-datalist&gt;</code>
 						<span class="card-link">Explore suggestions →</span>
+					</a>
+					<a
+						class="component-card"
+						href="./?path=/story/component-examples-content-warning--single-warning-type"
+						target="_top"
+						@click=${navigateStory}
+					>
+						<span class="card-number">04 / Content</span>
+						<h2>Let readers choose when to reveal.</h2>
+						<p>Warnings, inline content, and authored reveal labels.</p>
+						<code>&lt;content-warning&gt;</code>
+						<span class="card-link">Explore content warnings →</span>
+					</a>
+					<a
+						class="component-card"
+						href="./?path=/story/component-examples-form-dropzone--single-file-picker"
+						target="_top"
+						@click=${navigateStory}
+					>
+						<span class="card-number">05 / Forms</span>
+						<h2>A native file picker, with room to drop.</h2>
+						<p>File selection, image previews, and translated feedback.</p>
+						<code>&lt;form-dropzone&gt;</code>
+						<span class="card-link">Explore file selection →</span>
 					</a>
 				</div>
 				<section class="combination-banner" aria-labelledby="combination-title">

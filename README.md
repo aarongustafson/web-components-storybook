@@ -16,6 +16,10 @@ This pilot includes:
 - **dynamic-datalist:** suggestions, initial loading with `bootstrap`, a custom
   query key, prefilled input, delayed responses, empty results, request failures,
   and Arabic suggestions.
+- **content-warning:** block and inline warnings, reveal feedback, styling, and
+  translated reveal labels.
+- **form-dropzone:** native file selection, file-type feedback, image previews,
+  and translated messages.
 - **Event proposal:** all three components in one native form.
 
 Use the sidebar to choose a story. Controls adjust supported configuration,
@@ -28,8 +32,8 @@ Component stories contain only their live examples. Their Docs pages own the
 shared explanation and resource links, shown once above the examples. The first
 story appears once, not again in the list of alternatives. Each example keeps
 its own iframe so mocked request scenarios can't change its neighbors.
-Configuration examples come before translations in each component's authored
-examples. The maxlength Playground is listed separately in the same group.
+Package examples keep their component demo's authored order. Maxlength, tabs,
+and datalist each retain one configurable Playground in the same group.
 Arabic examples translate the live content and use right-to-left layout
 without changing the surrounding English documentation.
 CSS shadow parts have a separate, read-only reference in Docs. They aren't
@@ -47,8 +51,8 @@ Their Docs page contains the shared API reference; the Playground does not add
 a second Docs page. Tabbed interface groups its example
 arguments under **Example setup**. Storybook event callbacks are hidden from
 the API tables; the component events remain documented.
-The responsive-fit tabs example uses a wider story container so its single-line
-labels can fit at desktop widths across system fonts.
+Fixed examples and their behavior modules come from the installed component
+packages; edit those upstream rather than recreating alternatives here.
 
 The catalog, Docs, and Storybook shell use paired `Canvas` and `CanvasText`
 system colors for reading surfaces, with `LinkText` for links. They follow the
@@ -121,7 +125,7 @@ only; the components themselves remain independent.
 
 Stories use Storybook's CSF Next API. Configuration lives in `.storybook/`;
 authored examples and catalog-only styles live in `stories/`. Manifests are
-loaded directly from the three installed packages, without copied API metadata
+loaded directly from the five installed packages, without copied API metadata
 or runtime manifest registration.
 
 Mock Service Worker intercepts the example `./api/cities` requests inside this
@@ -136,21 +140,26 @@ component references, stories, and tests aligned when reviewing an update.
 
 ### Component-owned examples
 
-The maxlength repository builds its static demo pages and a versioned
-`examples/catalog.json` from the same HTML, metadata, styles, and behavior files.
-The published `@aarongustafson/form-maxlength-progress` 1.3.1 package includes
-that catalog and its behavior module. The adapter consumes the installed package
-by default and generates ordinary CSF stories under **Component examples /
-Maxlength progress**. The same group includes one interactive **Playground**.
-Translations are last among the package examples.
+The component repositories build their static demo pages and versioned
+`examples/catalog.json` files from the same HTML, metadata, styles, and behavior
+modules. The adapter consumes five official installed packages and generates
+ordinary CSF stories under **Component examples**:
+
+| Component          | Version | Eligible examples |
+| ------------------ | ------- | ----------------- |
+| Maxlength progress | 1.3.1   | 8                 |
+| Tabbed interface   | 3.3.1   | 13                |
+| Dynamic datalist   | 3.1.1   | 10                |
+| Content warning    | 1.3.2   | 15                |
+| Form dropzone      | 1.1.2   | 7                 |
 
 The existing package-example URLs and Playground URL are retained. The former
 handwritten alternatives are removed; use the package examples or configure the
 Playground instead.
 
-The committed `.storybook/examples.json` explicitly enrolls maxlength. Ordinary
-`npm run storybook` and `npm run build` use its installed runtime, catalog, and
-API manifest together. They do not discover sibling checkouts or automatically
+The committed `.storybook/examples.json` explicitly enrolls these five packages.
+Ordinary `npm run storybook` and `npm run build` use each installed runtime,
+catalog, and API manifest together. They do not discover sibling checkouts or automatically
 enroll other packages.
 
 To try a local checkout instead, first build and check its examples:
@@ -181,7 +190,7 @@ preparation without replacing existing generated stories.
 
 To disable generated catalogs, select a config containing
 `{"schemaVersion":1,"components":[]}` and unset both legacy selectors.
-Only the handwritten Playground and other handwritten stories remain.
+Only the three Playgrounds, introduction, and combined-form story remain.
 
 #### Enroll other inline catalogs
 
@@ -224,13 +233,13 @@ to publish. Asset-free inline enrollment doesn't require demo HTML or even
 the `demo/` directory. Referenced behavior modules must still exist inside
 the selected package, and Vite must be able to bundle their dependencies.
 
-The official `tabbed-interface` 3.3.1 and `dynamic-datalist` 3.1.1 packages now
-include their authored catalogs. Their installed catalog hashes and npm
+The tabs, datalist, Content Warning, and Dropzone catalog hashes and npm
 integrity metadata are recorded in
-[catalog-provenance.json](.storybook/catalog-provenance.json). That verification
-record doesn't enroll them or resolve the outstanding adapter, navigation, and
-review gates. Use the same enrollment fields when those gates pass and adoption
-is approved. Each entry must name the actual tag,
+[catalog-provenance.json](.storybook/catalog-provenance.json). Enrollment lives
+in `.storybook/examples.json`, separately from that verification record.
+Package publication doesn't establish browser parity or resolve outstanding
+navigation, ID-collision, or manual assistive-technology checks.
+Each entry must name the actual tag,
 package, and registration export recorded in its catalog. Catalog locations
 are explicit inputs, not assumed npm exports. Keep the title stable to preserve
 story URLs. The maxlength title above preserves the existing pilot URLs.
@@ -310,15 +319,16 @@ other components' authored examples are not implemented.
 
 The installed-artifact browser gate in `test/module-assets.spec.js` requires
 `STORYBOOK_INSTALLED_ARTIFACT_TESTS=1` and an explicitly enrolled datalist catalog.
-It is a probe for the supplied installed snapshots, using the default installed
-catalog path and the `Dynamic Datalist` title, not a generic suite for local
+It is a probe for the pinned installed package, using the default installed
+catalog path and the selected enrollment's title, not a generic suite for local
 roots, custom catalog paths, or other versions. Ordinary checks don't opt in.
 Its concurrent-root and
 bodyless-POST probes also require copying
 `test/fixtures/concurrent-examples.stories.js` into `stories/test-fixtures/` in
 the isolated test checkout. That fixture imports the shipped behavior modules;
-it never executes catalog source strings. Neither the fixture nor a new
-tabs/datalist enrollment is part of the default Storybook.
+it never executes catalog source strings. The fixture isn't part of the default
+Storybook. Ordinary checks exercise the enrolled catalogs through
+`test/published-catalogs.spec.js`.
 
 The current maxlength catalog location is a pilot-specific convention, not a
 promise that other packages publish the same path or provide an npm catalog
@@ -348,7 +358,8 @@ Updates can include major versions; review their APIs and run the checks before
 merging. Failed validation leaves the updated files available for inspection.
 
 The current component pins are maxlength progress 1.3.1, tabbed interface
-3.3.1, and dynamic datalist 3.1.1. The catalog uses the preferred maxlength
+3.3.1, dynamic datalist 3.1.1, Content Warning 1.3.2, and Form Dropzone 1.1.2.
+The catalog uses the preferred maxlength
 `limit-reached-message` and `limit-exceeded-message` attributes; the older
 `*-label` spellings remain supported upstream. Overrun now participates in native
 constraint validation. Tabbed interface's deprecated `fixed-tabs` API isn't

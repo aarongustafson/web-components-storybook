@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { enrollmentsFromEnvironment } from '../scripts/example-enrollment.js';
+
+const tabsEnrolled = enrollmentsFromEnvironment().some(
+	(entry) => entry.name === 'tabbed-interface',
+);
 
 async function colors(locator, colorScheme = 'light dark') {
 	return locator.evaluate((element, scheme) => {
@@ -53,7 +58,8 @@ for (const mode of ['light', 'dark']) {
 			expect(result.violations).toEqual([]);
 		}
 
-		await page.goto('/?path=/docs/navigation-tabbed-interface--docs');
+		if (!tabsEnrolled) return;
+		await page.goto('/?path=/docs/component-examples-tabbed-interface--docs');
 		const docs = page.frameLocator('#storybook-preview-iframe');
 		const example = docs.frameLocator('iframe').first();
 		await expect(example.getByRole('tab').first()).toBeVisible({
@@ -126,11 +132,12 @@ for (const mode of ['light', 'dark', 'forced colors']) {
 	test(`Docs and manager reading surfaces use system colors in ${mode}`, async ({
 		page,
 	}) => {
+		test.skip(!tabsEnrolled, 'The tabs catalog is not enrolled.');
 		await page.emulateMedia({
 			colorScheme: mode === 'dark' ? 'dark' : 'light',
 			forcedColors: mode === 'forced colors' ? 'active' : 'none',
 		});
-		await page.goto('/?path=/docs/navigation-tabbed-interface--docs');
+		await page.goto('/?path=/docs/component-examples-tabbed-interface--docs');
 		const docs = page.frameLocator('#storybook-preview-iframe');
 		await expect(
 			docs.getByRole('heading', { name: 'Tabbed interface', exact: true }),

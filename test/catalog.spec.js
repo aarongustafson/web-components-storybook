@@ -5,7 +5,8 @@ import { resolve } from 'node:path';
 import { enrollmentsFromEnvironment } from '../scripts/example-enrollment.js';
 import { waitForStoryReady } from './story-readiness.js';
 
-const maxlengthEnrolled = enrollmentsFromEnvironment().some(
+const enrollments = enrollmentsFromEnvironment();
+const maxlengthEnrolled = enrollments.some(
 	(entry) => entry.name === 'form-maxlength-progress',
 );
 
@@ -29,6 +30,7 @@ async function openStory(page, id, args) {
 	await expect(page.locator('#storybook-root .workbench')).toBeVisible({
 		timeout: 15_000,
 	});
+	await waitForStoryReady(page, id);
 	await waitForDatalists(page);
 }
 
@@ -250,7 +252,7 @@ test('maxlength Docs omits example setup and preserves the component API', async
 
 for (const [component, exampleArgs, state, event, callback] of [
 	[
-		'navigation-tabbed-interface',
+		'component-examples-tabbed-interface',
 		['language', 'longLabels'],
 		'layout',
 		'tabbed-interface:change',
@@ -260,18 +262,19 @@ for (const [component, exampleArgs, state, event, callback] of [
 	test(`${component} Docs distinguishes example setup from the component API`, async ({
 		page,
 	}) => {
+		test.skip(
+			!enrollments.some((entry) => entry.name === 'tabbed-interface'),
+			'The tabs catalog is not enrolled.',
+		);
 		await page.goto(`/?path=/docs/${component}--docs`);
 		const docs = page.frameLocator('#storybook-preview-iframe');
 		const table = docs.getByRole('table').first();
-		const setup = table
-			.getByRole('button', { name: 'Hide Example setup items' })
-			.first();
-		await expect(setup).toBeVisible({ timeout: 15_000 });
+		await expect(table).toBeVisible();
 		const names = table.locator('tr > td:first-child');
 		for (const name of exampleArgs) {
 			await expect(
 				names.filter({ hasText: new RegExp(`^${name}$`) }),
-			).toBeVisible();
+			).toHaveCount(0);
 		}
 		for (const name of [callback, 'fieldType', 'output', 'customMilestones']) {
 			await expect(
@@ -286,28 +289,22 @@ for (const [component, exampleArgs, state, event, callback] of [
 		await expect(stateRow.getByRole('spinbutton')).toHaveCount(0);
 		await expect(stateRow.getByRole('textbox')).toHaveCount(0);
 		await expect(stateRow.getByRole('button', { name: /Set/ })).toHaveCount(0);
-		await setup.click();
-		for (const name of exampleArgs) {
-			await expect(
-				names.filter({ hasText: new RegExp(`^${name}$`) }),
-			).toBeHidden();
-		}
-		await expect(stateRow).toBeVisible();
 	});
 }
 
-for (const [component, stories] of [
-	['component-examples-maxlength-progress', 8],
-	['navigation-tabbed-interface', 8],
-	['forms-dynamic-datalist', 8],
+for (const [component, name, stories] of [
+	['component-examples-maxlength-progress', 'form-maxlength-progress', 8],
+	['component-examples-tabbed-interface', 'tabbed-interface', 13],
+	['component-examples-dynamic-datalist', 'dynamic-datalist', 10],
+	['component-examples-content-warning', 'content-warning', 15],
+	['component-examples-form-dropzone', 'form-dropzone', 7],
 ]) {
 	test(`${component} Docs shows shared information once and focused examples`, async ({
 		page,
 	}) => {
 		test.skip(
-			component === 'component-examples-maxlength-progress' &&
-				!maxlengthEnrolled,
-			'The maxlength catalog is not enrolled.',
+			!enrollments.some((entry) => entry.name === name),
+			'The component catalog is not enrolled.',
 		);
 		await page.goto(`/?path=/docs/${component}--docs`);
 		const docs = page.frameLocator('#storybook-preview-iframe');
@@ -323,15 +320,15 @@ for (const [component, stories] of [
 			.evaluateAll((frames) =>
 				frames.map((frame) => new URL(frame.src).searchParams.get('id')),
 			);
-		const firstTranslation = storyIds.findIndex((id) =>
-			/--(french|arabic)-(labels|translation)$/.test(id),
+		const entry = enrollments.find((entry) => entry.name === name);
+		const catalog = JSON.parse(
+			readFileSync(resolve(entry.runtimeRoot, entry.catalogPath), 'utf8'),
 		);
-		expect(firstTranslation).toBeGreaterThan(0);
-		expect(
-			storyIds
-				.slice(firstTranslation)
-				.every((id) => /--(french|arabic)-(labels|translation)$/.test(id)),
-		).toBe(true);
+		expect(storyIds).toEqual(
+			catalog.examples
+				.filter((example) => example.storybook !== false)
+				.map((example) => `${component}--${example.id}`),
+		);
 		for (let index = 0; index < stories; index += 1) {
 			await docs.locator('iframe').nth(index).scrollIntoViewIfNeeded();
 			const example = docs.frameLocator('iframe').nth(index);
@@ -350,7 +347,11 @@ for (const [component, stories] of [
 test('tabbed interface Docs lists all CSS parts separately from configuration', async ({
 	page,
 }) => {
-	await page.goto('/?path=/docs/navigation-tabbed-interface--docs');
+	test.skip(
+		!enrollments.some((entry) => entry.name === 'tabbed-interface'),
+		'The tabs catalog is not enrolled.',
+	);
+	await page.goto('/?path=/docs/component-examples-tabbed-interface--docs');
 	const docs = page.frameLocator('#storybook-preview-iframe');
 	await expect(
 		docs.getByRole('heading', { name: 'CSS shadow parts', exact: true }),
@@ -401,15 +402,17 @@ test('tabbed interface Docs lists all CSS parts separately from configuration', 
 	);
 	await expect(parts.getByRole('textbox')).toHaveCount(0);
 	await expect(docs.getByRole('table').first()).not.toContainText('::part(');
-	await expect(
-		docs.getByRole('combobox', { name: 'presentation', exact: true }),
-	).toHaveValue('auto');
+	await expect(parts.getByRole('combobox')).toHaveCount(0);
 });
 
 test('datalist Docs separates component APIs from example arguments', async ({
 	page,
 }) => {
-	await page.goto('/?path=/docs/forms-dynamic-datalist--docs');
+	test.skip(
+		!enrollments.some((entry) => entry.name === 'dynamic-datalist'),
+		'The datalist catalog is not enrolled.',
+	);
+	await page.goto('/?path=/docs/component-examples-dynamic-datalist--docs');
 	const docs = page.frameLocator('#storybook-preview-iframe');
 	const table = docs.getByRole('table').first();
 	await expect(
@@ -431,32 +434,30 @@ test('datalist Docs separates component APIs from example arguments', async ({
 });
 
 test('Docs keeps different suggestion scenarios isolated', async ({ page }) => {
-	await page.goto('/?path=/docs/forms-dynamic-datalist--docs');
+	test.skip(
+		!enrollments.some((entry) => entry.name === 'dynamic-datalist'),
+		'The datalist catalog is not enrolled.',
+	);
+	await page.goto('/?path=/docs/component-examples-dynamic-datalist--docs');
 	const docs = page.frameLocator('#storybook-preview-iframe');
-	await expect(docs.locator('iframe')).toHaveCount(8, { timeout: 15_000 });
+	await expect(docs.locator('iframe')).toHaveCount(10, { timeout: 15_000 });
 	await docs.locator('iframe').first().scrollIntoViewIfNeeded();
 	const suggestions = docs.frameLocator('iframe').first();
-	await expect(suggestions.getByLabel('City')).toBeVisible();
-	await waitForDatalists(suggestions);
-	await suggestions.getByLabel('City').pressSequentially('br');
-	await expect(suggestions.locator('datalist option')).toHaveText([
-		'Bristol',
-		'Brussels',
-	]);
+	await expect(suggestions.locator('input')).toBeVisible();
+	await suggestions.locator('input').pressSequentially('oak');
+	await expect(suggestions.locator('datalist option')).not.toHaveCount(0);
+	const original = await suggestions
+		.locator('datalist option')
+		.allTextContents();
 	await docs
-		.locator('iframe[src*="--request-failure"]')
+		.locator('iframe[src*="--loading-errors"]')
 		.scrollIntoViewIfNeeded();
-	const failure = docs.frameLocator('iframe[src*="--request-failure"]');
-	await expect(failure.getByLabel('City')).toBeVisible();
-	await waitForDatalists(failure);
-	await failure.getByLabel('City').pressSequentially('br');
-	await expect(failure.getByRole('status')).toContainText(
-		'Suggestions could not load',
-	);
-	await expect(suggestions.locator('datalist option')).toHaveText([
-		'Bristol',
-		'Brussels',
-	]);
+	const delayed = docs.frameLocator('iframe[src*="--loading-errors"]');
+	await expect(delayed.locator('input')).toBeVisible();
+	await delayed.locator('input').pressSequentially('oak');
+	await expect(delayed.getByRole('status')).toContainText('Error');
+	await expect(delayed.locator('datalist option')).toHaveText(['Home']);
+	await expect(suggestions.locator('datalist option')).toHaveText(original);
 });
 
 test('the counter follows input and native enforcement', async ({ page }) => {
@@ -550,7 +551,13 @@ for (const [language, title, help, explanation] of [
 
 test('tab panels meet the tablist without a gap', async ({ page }) => {
 	for (const story of ['default', 'automatic-activation']) {
-		await openStory(page, `navigation-tabbed-interface--${story}`);
+		await openStory(
+			page,
+			'navigation-tabbed-interface--default',
+			story === 'automatic-activation'
+				? 'autoActivate:true;showHeaders:true'
+				: undefined,
+		);
 		await expect(page.getByRole('tab').first()).toBeVisible();
 		await expect
 			.poll(() =>
@@ -610,7 +617,11 @@ test('tabs support keyboard activation and linear presentation', async ({
 		page.getByRole('tabpanel', { name: 'Getting here' }),
 	).toBeVisible();
 
-	await openStory(page, 'navigation-tabbed-interface--linear');
+	await openStory(
+		page,
+		'navigation-tabbed-interface--default',
+		'presentation:linear',
+	);
 	await expect(page.locator('tabbed-interface')).toHaveAttribute(
 		'data-layout',
 		'linear',
@@ -715,7 +726,11 @@ test('maxlength Arabic example translates counts and milestone messages', async 
 test('tab configurations preserve section identity, position, and manual activation', async ({
 	page,
 }) => {
-	await openStory(page, 'navigation-tabbed-interface--tabs-after-content');
+	await openStory(
+		page,
+		'navigation-tabbed-interface--default',
+		'tablistAfter:true',
+	);
 	await expect(page.getByRole('tab').first()).toBeVisible();
 	await expect
 		.poll(() =>
@@ -734,7 +749,11 @@ test('tab configurations preserve section identity, position, and manual activat
 		)
 		.toBe(true);
 
-	await openStory(page, 'navigation-tabbed-interface--default-section-by-id');
+	await openStory(
+		page,
+		'navigation-tabbed-interface--default',
+		'defaultTab:location',
+	);
 	await expect(page.getByRole('tab', { name: 'Getting here' })).toHaveAttribute(
 		'aria-selected',
 		'true',
@@ -744,7 +763,11 @@ test('tab configurations preserve section identity, position, and manual activat
 		/-location$/,
 	);
 
-	await openStory(page, 'navigation-tabbed-interface--visible-panel-headings');
+	await openStory(
+		page,
+		'navigation-tabbed-interface--default',
+		'showHeaders:true',
+	);
 	await expect(
 		page.getByRole('heading', { name: 'The workshop' }),
 	).toBeVisible();
@@ -762,7 +785,11 @@ for (const font of ['system', 'monospace']) {
 		page,
 	}) => {
 		await page.setViewportSize({ width: 1300, height: 900 });
-		await openStory(page, 'navigation-tabbed-interface--responsive-fit');
+		await openStory(
+			page,
+			'navigation-tabbed-interface--default',
+			'longLabels:true',
+		);
 		if (font === 'monospace') {
 			await page.addStyleTag({
 				content: '.responsive-tabs { font-family: monospace; }',
@@ -793,7 +820,7 @@ for (const font of ['system', 'monospace']) {
 test('Arabic tabs preserve the component keyboard behavior in RTL', async ({
 	page,
 }) => {
-	await openStory(page, 'navigation-tabbed-interface--arabic-labels');
+	await openStory(page, 'navigation-tabbed-interface--default', 'language:ar');
 	await expect(page.locator('.example')).toHaveAttribute('dir', 'rtl');
 	const first = page.getByRole('tab', { name: 'ورشة العمل' });
 	const second = page.getByRole('tab', { name: 'الوصول إلى المكان' });
@@ -811,7 +838,11 @@ test('datalist bootstrap loads options without a query', async ({ page }) => {
 		if (new URL(request.url()).pathname.endsWith('/api/cities'))
 			requests.push(request.url());
 	});
-	await openStory(page, 'forms-dynamic-datalist--bootstrap-suggestions');
+	await openStory(
+		page,
+		'forms-dynamic-datalist--suggestions',
+		'bootstrap:true',
+	);
 	await expect(page.locator('datalist option')).toHaveCount(6);
 	expect(requests.length).toBeGreaterThan(0);
 	expect(requests.every((url) => !new URL(url).search)).toBe(true);
@@ -821,7 +852,11 @@ test('datalist bootstrap loads options without a query', async ({ page }) => {
 test('datalist custom key reaches its matching mock endpoint', async ({
 	page,
 }) => {
-	await openStory(page, 'forms-dynamic-datalist--custom-query-key');
+	await openStory(
+		page,
+		'forms-dynamic-datalist--suggestions',
+		'queryKey:search',
+	);
 	const request = page.waitForRequest(
 		(request) => new URL(request.url()).searchParams.get('search') === 'br',
 	);
@@ -835,7 +870,7 @@ test('datalist custom key reaches its matching mock endpoint', async ({
 });
 
 test('prefilled datalist stays editable', async ({ page }) => {
-	await openStory(page, 'forms-dynamic-datalist--prefilled-input');
+	await openStory(page, 'forms-dynamic-datalist--suggestions', 'value:London');
 	await expect(page.getByLabel('City')).toHaveValue('London');
 	await page.getByLabel('City').fill('');
 	await page.getByLabel('City').pressSequentially('br');
@@ -848,7 +883,7 @@ test('prefilled datalist stays editable', async ({ page }) => {
 test('Arabic datalist provides localized suggestions and status', async ({
 	page,
 }) => {
-	await openStory(page, 'forms-dynamic-datalist--arabic-labels');
+	await openStory(page, 'forms-dynamic-datalist--suggestions', 'language:ar');
 	await expect(page.locator('.example')).toHaveAttribute('lang', 'ar');
 	await expect(page.locator('.example')).toHaveAttribute('dir', 'rtl');
 	const input = page.getByLabel('المدينة', { exact: true });
@@ -874,7 +909,11 @@ test('suggestions use the mock endpoint and keep free text editable', async ({
 test('a failed request preserves authored suggestions and reports recovery', async ({
 	page,
 }) => {
-	await openStory(page, 'forms-dynamic-datalist--request-failure');
+	await openStory(
+		page,
+		'forms-dynamic-datalist--suggestions',
+		'scenario:failure',
+	);
 	const field = page.getByLabel('City');
 	await field.pressSequentially('br');
 	await expect(page.getByRole('status')).toContainText(
@@ -890,11 +929,15 @@ test('a failed request preserves authored suggestions and reports recovery', asy
 test('loading and empty results have distinct visible states', async ({
 	page,
 }) => {
-	await openStory(page, 'forms-dynamic-datalist--slow-response');
+	await openStory(page, 'forms-dynamic-datalist--suggestions', 'scenario:slow');
 	await page.getByLabel('City').pressSequentially('br');
 	await expect(page.getByRole('status')).toHaveText('Looking for suggestions…');
 	await expect(page.getByRole('status')).toContainText('2 suggestions');
-	await openStory(page, 'forms-dynamic-datalist--no-matches');
+	await openStory(
+		page,
+		'forms-dynamic-datalist--suggestions',
+		'scenario:empty',
+	);
 	await page.getByLabel('City').pressSequentially('zz');
 	await expect(page.getByRole('status')).toContainText(
 		'No matching suggestions',
@@ -938,8 +981,8 @@ for (const mode of ['light', 'dark', 'forced colors']) {
 			],
 			['forms-maxlength-progress--default', 'language:ar'],
 			'navigation-tabbed-interface--default',
-			'navigation-tabbed-interface--arabic-labels',
-			'forms-dynamic-datalist--arabic-labels',
+			['navigation-tabbed-interface--default', 'language:ar'],
+			['forms-dynamic-datalist--suggestions', 'language:ar'],
 			'combinations-event-proposal--default',
 		]) {
 			const [id, args] = Array.isArray(example) ? example : [example];
@@ -979,18 +1022,18 @@ for (const example of [
 	],
 	['forms-maxlength-progress--default', 'language:ar'],
 	'navigation-tabbed-interface--default',
-	'navigation-tabbed-interface--linear',
-	'navigation-tabbed-interface--tabs-after-content',
-	'navigation-tabbed-interface--default-section-by-id',
-	'navigation-tabbed-interface--responsive-fit',
-	'navigation-tabbed-interface--visible-panel-headings',
-	'navigation-tabbed-interface--arabic-labels',
+	['navigation-tabbed-interface--default', 'presentation:linear'],
+	['navigation-tabbed-interface--default', 'tablistAfter:true'],
+	['navigation-tabbed-interface--default', 'defaultTab:location'],
+	['navigation-tabbed-interface--default', 'longLabels:true'],
+	['navigation-tabbed-interface--default', 'showHeaders:true'],
+	['navigation-tabbed-interface--default', 'language:ar'],
 	'forms-dynamic-datalist--suggestions',
-	'forms-dynamic-datalist--bootstrap-suggestions',
-	'forms-dynamic-datalist--custom-query-key',
-	'forms-dynamic-datalist--prefilled-input',
-	'forms-dynamic-datalist--arabic-labels',
-	'forms-dynamic-datalist--request-failure',
+	['forms-dynamic-datalist--suggestions', 'bootstrap:true'],
+	['forms-dynamic-datalist--suggestions', 'queryKey:search'],
+	['forms-dynamic-datalist--suggestions', 'value:London'],
+	['forms-dynamic-datalist--suggestions', 'language:ar'],
+	['forms-dynamic-datalist--suggestions', 'scenario:failure'],
 	'combinations-event-proposal--default',
 ]) {
 	const [id, args] = Array.isArray(example) ? example : [example];

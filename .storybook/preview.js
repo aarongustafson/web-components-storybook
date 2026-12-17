@@ -56,7 +56,14 @@ export default definePreview({
 		a11y: { context: '.workbench' },
 		options: {
 			storySort: {
-				order: ['Introduction', 'Forms', 'Navigation', 'Combinations'],
+				order: [
+					'Introduction',
+					'Component examples',
+					'Forms',
+					'Navigation',
+					'Content',
+					'Combinations',
+				],
 			},
 		},
 	},

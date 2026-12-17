@@ -40,14 +40,17 @@ const text = {
 	},
 };
 
-export function cityHandler({
-	wait = 200,
-	fail = false,
-	empty = false,
-	key = 'query',
-	language = 'en',
-} = {}) {
+export function cityHandler(handlerOptions = {}) {
 	return http.get('*/api/cities', async ({ request }) => {
+		const {
+			wait = 200,
+			fail = false,
+			empty = false,
+			key = 'query',
+			language = 'en',
+		} = typeof handlerOptions === 'function'
+			? handlerOptions()
+			: handlerOptions;
 		await delay(wait);
 		if (fail) {
 			return HttpResponse.json(

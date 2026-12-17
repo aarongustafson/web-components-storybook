@@ -18,10 +18,11 @@ of sibling checkouts and private workspace tooling.
 - Component-owned content enters through its versioned example catalog. Edit
   those example sources at the component, rebuild, and rerun `examples:prepare`;
   never edit ignored generated story files.
-- The committed `.storybook/examples.json` explicitly enrolls published maxlength
-  by default. Keep its one interactive Playground alongside the package-owned
-  examples, not duplicate handwritten variants or Docs pages. Preserve the
-  Playground ID and existing generated example URLs.
+- The committed `.storybook/examples.json` explicitly enrolls published maxlength,
+  tabs, datalist, Content Warning, and Dropzone catalogs by default. Keep one
+  interactive Playground for maxlength, tabs, and datalist alongside the
+  package-owned examples, not duplicate handwritten variants or Docs pages.
+  Preserve the Playground IDs and existing maxlength generated example URLs.
   Environment config and legacy selectors replace this default; an explicit
   empty config disables catalogs. Never discover other packages or sibling
   checkouts automatically. `STORYBOOK_MAXLENGTH_CATALOG` selects a package-relative

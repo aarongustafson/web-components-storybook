@@ -64,9 +64,10 @@ function defaultSection(args, id) {
 }
 
 const meta = preview.meta({
-	title: 'Navigation/Tabbed interface',
+	id: 'navigation-tabbed-interface',
+	title: 'Component examples/Tabbed interface',
 	component: 'tabbed-interface',
-	tags: ['autodocs'],
+	tags: ['!autodocs'],
 	parameters: {
 		controls: {
 			include: [
@@ -91,7 +92,7 @@ Focus a tab, then use the arrow keys to move between tabs. Press Enter or Space 
 
 Choose \`linear\` to read all sections at once. This uses the component's presentation API; it is not a no-JavaScript simulation.
 
-The alternatives put tabs after the content, open a section by heading ID, demonstrate automatic fitting, and keep panel headings visible. Translations are last.`,
+Use this Playground to adjust configuration. The other examples come from the component's published demo catalog.`,
 				),
 			},
 			source: {
@@ -195,64 +196,6 @@ ${
 	`,
 });
 
-export const Default = meta.story({});
-export const Linear = meta.story({ args: { presentation: 'linear' } });
-export const AutomaticActivation = meta.story({
-	args: { autoActivate: true, showHeaders: true },
-});
-export const TabsAfterContent = meta.story({
-	args: { tablistAfter: true },
-	parameters: {
-		docs: {
-			description: {
-				story: 'Use `tablist-after` to place the tabs below the active panel.',
-			},
-		},
-	},
-});
-export const DefaultSectionById = meta.story({
-	args: { defaultTab: 'location' },
-	parameters: {
-		docs: {
-			description: {
-				story:
-					'Point `default-tab` to a heading ID to open that section without depending on its numeric position.',
-			},
-		},
-	},
-});
-export const ResponsiveFit = meta.story({
-	args: { longLabels: true },
-	parameters: {
-		docs: {
-			description: {
-				story:
-					'These longer labels use authored single-line tab styling. Resize the viewport to see linear sections when the complete tablist no longer fits, then tabs again when there is room.',
-			},
-		},
-	},
-});
-export const VisiblePanelHeadings = meta.story({
-	args: { showHeaders: true },
-	parameters: {
-		docs: {
-			description: {
-				story:
-					'Keep headings visible with `show-headers`. Arrow keys move focus; Enter or Space still selects the focused tab.',
-			},
-		},
-	},
-});
-export const ArabicLabels = meta.story({
-	args: { language: 'ar' },
-	parameters: {
-		docs: {
-			description: {
-				story:
-					'Translated sections inherit right-to-left direction. In the published component, Right Arrow still moves to the next section in source order and Left Arrow to the previous one; the mapping does not reverse in RTL. Enter or Space selects the focused tab.',
-			},
-		},
-	},
-});
+export const Default = meta.story({ name: 'Playground' });
 
 export default meta;

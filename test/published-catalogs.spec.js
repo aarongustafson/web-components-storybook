@@ -1,0 +1,301 @@
+import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { enrollmentsFromEnvironment } from '../scripts/example-enrollment.js';
+import { sourceCode } from '../adapter/component-examples.js';
+import { waitForStoryReady } from './story-readiness.js';
+
+const enrollments = enrollmentsFromEnvironment();
+const catalogs = enrollments.map((entry) => ({
+	...entry,
+	catalog: JSON.parse(
+		readFileSync(resolve(entry.runtimeRoot, entry.catalogPath), 'utf8'),
+	),
+}));
+const storyId = (name, example) =>
+	`component-examples-${name === 'form-maxlength-progress' ? 'maxlength-progress' : name}--${example}`;
+
+test('published catalogs replace handwritten variants and share one Docs page per component', async ({
+	request,
+}) => {
+	const { entries } = await (await request.get('/index.json')).json();
+	const indexed = Object.values(entries);
+	for (const entry of catalogs) {
+		const examples = entry.catalog.examples.filter(
+			(example) => example.storybook !== false,
+		);
+		const generated = indexed.filter(
+			(story) =>
+				story.type === 'story' &&
+				story.title === entry.title &&
+				story.importPath.startsWith('./stories/generated/'),
+		);
+		expect(generated.map((story) => story.id).sort()).toEqual(
+			examples.map((example) => storyId(entry.name, example.id)).sort(),
+		);
+		expect(
+			indexed.filter(
+				(story) => story.type === 'docs' && story.title === entry.title,
+			),
+		).toHaveLength(1);
+		for (const excluded of entry.catalog.examples.filter(
+			(example) => example.storybook === false,
+		)) {
+			expect(entries[storyId(entry.name, excluded.id)]).toBeUndefined();
+		}
+	}
+	for (const [file, id] of [
+		['maxlength', 'forms-maxlength-progress--default'],
+		['tabs', 'navigation-tabbed-interface--default'],
+		['datalist', 'forms-dynamic-datalist--suggestions'],
+	]) {
+		const handwritten = indexed.filter(
+			(story) =>
+				story.type === 'story' &&
+				story.importPath === `./stories/${file}.stories.js`,
+		);
+		expect(handwritten.map((story) => [story.id, story.name])).toEqual([
+			[id, 'Playground'],
+		]);
+	}
+});
+
+for (const entry of catalogs.filter(
+	(entry) => entry.name !== 'form-maxlength-progress',
+)) {
+	for (const example of entry.catalog.examples.filter(
+		(example) => example.storybook !== false,
+	)) {
+		test(`${entry.name}/${example.id} renders its published markup and registration`, async ({
+			page,
+		}) => {
+			const id = storyId(entry.name, example.id);
+			await page.goto(
+				`/iframe.html?id=${id}&viewMode=story&globals=a11y.manual:!true`,
+			);
+			await expect(page.locator(entry.name).first()).toBeAttached();
+			await waitForStoryReady(page, id);
+			expect(
+				await page
+					.locator(entry.name)
+					.evaluateAll((hosts) =>
+						hosts.every(
+							(host) => host instanceof customElements.get(host.localName),
+						),
+					),
+			).toBe(true);
+			await expect(page.locator('.example')).toHaveAttribute(
+				'lang',
+				example.lang,
+			);
+			await expect(page.locator('.example')).toHaveAttribute(
+				'dir',
+				example.dir,
+			);
+			await expect(page.locator('.example-source')).toHaveCount(0);
+		});
+	}
+	test(`${entry.name} native Code panel shows the published source`, async ({
+		page,
+	}) => {
+		const example =
+			entry.catalog.examples.find(
+				(example) => example.storybook !== false && example.behaviorPath,
+			) ?? entry.catalog.examples[0];
+		const id = storyId(entry.name, example.id);
+		await page.goto(`/?path=/story/${id}&globals=a11y.manual:!true`);
+		const preview = page.frameLocator('#storybook-preview-iframe');
+		await waitForStoryReady(preview, id);
+		await page.getByRole('tab', { name: 'Code', exact: true }).click();
+		await expect(
+			page.getByRole('tabpanel', { name: 'Code', exact: true }),
+		).toContainText(sourceCode(example));
+	});
+}
+
+test('published warning feedback responds to keyboard reveal', async ({
+	page,
+}) => {
+	test.skip(
+		!enrollments.some((entry) => entry.name === 'content-warning'),
+		'The warning catalog is not enrolled.',
+	);
+	const id = storyId('content-warning', 'tracking-reveals');
+	await page.goto(
+		`/iframe.html?id=${id}&viewMode=story&globals=a11y.manual:!true`,
+	);
+	await waitForStoryReady(page, id);
+	await expect(page.locator('#status')).toHaveText('Status: Hidden');
+	const reveal = page.locator('#tracked').getByRole('button');
+	await reveal.focus();
+	await expect(reveal).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(page.locator('#status')).toHaveText(
+		'Status: Revealed (spoilers)',
+	);
+	await expect(page.locator('#tracked')).toHaveJSProperty('revealed', true);
+});
+
+test('published dropzone behavior reports selection and native reset', async ({
+	page,
+}) => {
+	test.skip(
+		!enrollments.some((entry) => entry.name === 'form-dropzone'),
+		'The dropzone catalog is not enrolled.',
+	);
+	const id = storyId('form-dropzone', 'single-file-picker');
+	await page.goto(
+		`/iframe.html?id=${id}&viewMode=story&globals=a11y.manual:!true`,
+	);
+	await waitForStoryReady(page, id);
+	const field = page.getByLabel('Choose a file', { exact: true });
+	await field.focus();
+	await expect(field).toBeFocused();
+	await field.setInputFiles({
+		name: 'report.txt',
+		mimeType: 'text/plain',
+		buffer: Buffer.from('Synthetic example'),
+	});
+	await expect(page.locator('[data-log-for="basic-file"]')).toContainText(
+		'report.txt',
+	);
+	await field.evaluate((input) => input.form.reset());
+	await expect(page.locator('[data-log-for="basic-file"]')).toContainText(
+		'No files',
+	);
+});
+
+test('published datalist fixtures supply the first bootstrap response', async ({
+	page,
+}) => {
+	test.skip(
+		!enrollments.some((entry) => entry.name === 'dynamic-datalist'),
+		'The datalist catalog is not enrolled.',
+	);
+	await page.goto(
+		`/iframe.html?id=${storyId('dynamic-datalist', 'bootstrap')}&viewMode=story&globals=a11y.manual:!true`,
+	);
+	await expect(page.locator('dynamic-datalist datalist option')).toHaveText([
+		'Popular option',
+		'Featured option',
+		'Recently used option',
+	]);
+	await expect(page.locator('input')).toHaveValue('');
+});
+
+test('published tabs presentation controls preserve entered data and the field node', async ({
+	page,
+}) => {
+	test.skip(
+		!enrollments.some((entry) => entry.name === 'tabbed-interface'),
+		'The tabs catalog is not enrolled.',
+	);
+	const id = storyId('tabbed-interface', 'presentation-control');
+	await page.goto(
+		`/iframe.html?id=${id}&viewMode=story&globals=a11y.manual:!true`,
+	);
+	await waitForStoryReady(page, id);
+	await page.getByRole('tab', { name: 'Delivery', exact: true }).click();
+	const field = page.getByLabel('Delivery note');
+	await field.fill('Leave at reception');
+	await field.evaluate((input) => {
+		window.savedDeliveryField = input;
+	});
+	await page.getByLabel('View sections').selectOption('linear');
+	await expect(page.locator('tabbed-interface')).toHaveAttribute(
+		'data-layout',
+		'linear',
+	);
+	await expect(field).toHaveValue('Leave at reception');
+	await page.getByLabel('View sections').selectOption('tabs');
+	await expect(page.locator('tabbed-interface')).toHaveAttribute(
+		'data-layout',
+		'tabs',
+	);
+	expect(
+		await field.evaluate((input) => input === window.savedDeliveryField),
+	).toBe(true);
+});
+
+test('published tabs method controls work and release old listeners on remount', async ({
+	page,
+}) => {
+	test.skip(
+		!enrollments.some((entry) => entry.name === 'tabbed-interface'),
+		'The tabs catalog is not enrolled.',
+	);
+	const id = storyId('tabbed-interface', 'select-with-methods');
+	await page.goto(
+		`/iframe.html?id=${id}&viewMode=story&globals=a11y.manual:!true`,
+	);
+	await waitForStoryReady(page, id);
+	await page.getByRole('button', { name: 'Next', exact: true }).click();
+	await expect(page.locator('#programmatic-output')).toHaveText(
+		'Current tab: 1',
+	);
+	await page.locator('#programmatic-demo').evaluate((host) => {
+		window.oldMethods = {
+			host,
+			controls: document.querySelector('#selection-controls'),
+			output: document.querySelector('#programmatic-output'),
+		};
+		window.__STORYBOOK_ADDONS_CHANNEL__.emit('forceRemount', {
+			storyId: 'component-examples-tabbed-interface--select-with-methods',
+		});
+	});
+	await expect
+		.poll(() =>
+			page
+				.locator('#programmatic-demo')
+				.evaluate(
+					(host) =>
+						Boolean(window.oldMethods) && host !== window.oldMethods.host,
+				),
+		)
+		.toBe(true);
+	await waitForStoryReady(page, id);
+	expect(
+		await page.evaluate(() => {
+			const { host, controls, output } = window.oldMethods;
+			const before = output.textContent;
+			host.dispatchEvent(
+				new CustomEvent('tabbed-interface:change', { detail: { tabIndex: 3 } }),
+			);
+			return {
+				detached: !host.isConnected,
+				hidden: controls.hidden,
+				removed: output.textContent === before,
+			};
+		}),
+	).toEqual({ detached: true, hidden: true, removed: true });
+	await page.getByRole('button', { name: 'Last', exact: true }).click();
+	await expect(page.locator('#programmatic-output')).toHaveText(
+		'Current tab: 3',
+	);
+});
+
+test('datalist Playground updates its request fixture when Controls change', async ({
+	page,
+}) => {
+	await page.goto(
+		'/?path=/story/forms-dynamic-datalist--suggestions&globals=a11y.manual:!true',
+	);
+	const preview = page.frameLocator('#storybook-preview-iframe');
+	await waitForStoryReady(preview, 'forms-dynamic-datalist--suggestions');
+	const scenario = page
+		.getByRole('row')
+		.filter({ has: page.getByRole('cell', { name: 'scenario', exact: true }) })
+		.getByRole('combobox');
+	await scenario.selectOption('failure');
+	await preview.getByLabel('City', { exact: true }).pressSequentially('br');
+	await expect(preview.getByRole('status')).toContainText(
+		'Suggestions could not load',
+	);
+	await scenario.selectOption('success');
+	await preview.getByLabel('City', { exact: true }).fill('');
+	await preview.getByLabel('City', { exact: true }).pressSequentially('br');
+	await expect(preview.locator('datalist option')).toHaveText([
+		'Bristol',
+		'Brussels',
+	]);
+});

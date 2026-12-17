@@ -106,7 +106,29 @@ async function prepareComponent(entry, generated, cwd) {
 		);
 	}
 	await validateInput(component, entry.registrationExport, 'Registration');
-	await validateInput(component, entry.cemPath, 'Manifest');
+	const manifest = JSON.parse(
+		await readFile(
+			await validateInput(component, entry.cemPath, 'Manifest'),
+			'utf8',
+		),
+	);
+	const declaration = manifest.modules
+		?.flatMap((module) => module.declarations ?? [])
+		.find((item) => item.tagName === entry.name);
+	const cssPartArgTypes = Object.fromEntries(
+		(declaration?.cssParts ?? []).map((part) => [
+			`${part.name}-part`,
+			{
+				name: `::part(${part.name})`,
+				description: part.description,
+				control: false,
+				table: {
+					category: 'css shadow parts',
+					type: { summary: 'CSS shadow part' },
+				},
+			},
+		]),
+	);
 	if (catalog.component.registrationExport !== entry.registrationExport) {
 		throw new Error(
 			`Registration import mismatch for ${entry.name}; match the explicit enrollment to catalog.component.registrationExport.`,
@@ -196,9 +218,13 @@ const meta = preview.meta({
   title: ${JSON.stringify(entry.title)},
   component: ${JSON.stringify(catalog.component.tagName)},
   tags: ['autodocs'],
+  argTypes: ${JSON.stringify(cssPartArgTypes)},
   parameters: {
     controls: { disable: true },
-    docs: { description: { component: ${JSON.stringify(componentDocs)} } },
+    docs: {
+      controls: { exclude: ${JSON.stringify(Object.values(cssPartArgTypes).map((part) => part.name))} },
+      description: { component: ${JSON.stringify(componentDocs)} },
+    },
   },
 });
 ${prepared

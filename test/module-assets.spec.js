@@ -2,6 +2,8 @@ import { test, expect } from '@playwright/test';
 import { existsSync, readFileSync } from 'node:fs';
 import { sourceCode } from '../adapter/component-examples.js';
 import { waitForStoryReady } from './story-readiness.js';
+import { enrollmentsFromEnvironment } from '../scripts/example-enrollment.js';
+import { toId } from 'storybook/internal/csf';
 
 const enabled =
 	process.env.STORYBOOK_INSTALLED_ARTIFACT_TESTS === '1' &&
@@ -13,7 +15,12 @@ const catalog = enabled
 			),
 		)
 	: undefined;
-const id = (name) => `dynamic-datalist--${name}`;
+const enrollment = enabled
+	? enrollmentsFromEnvironment().find(
+			(entry) => entry.name === 'dynamic-datalist',
+		)
+	: undefined;
+const id = (name) => toId(enrollment.title, name);
 const url = (name) =>
 	`/iframe.html?id=${id(name)}&viewMode=story&globals=a11y.manual:!true`;
 const frameId = (frame) =>
@@ -166,11 +173,11 @@ if (catalog) {
 	test('actual datalist Docs keeps simultaneous GET, POST and first-bootstrap scenarios working', async ({
 		page,
 	}) => {
-		await page.goto('/?path=/docs/dynamic-datalist--docs');
+		await page.goto(`/?path=/docs/${id('docs')}`);
 		const docs = page.frameLocator('#storybook-preview-iframe');
 		await expect(docs.locator('iframe')).toHaveCount(10);
 		await docs
-			.locator('iframe[src*="id=dynamic-datalist--bootstrap"]')
+			.locator(`iframe[src*="id=${id('bootstrap')}"]`)
 			.scrollIntoViewIfNeeded();
 		const frame = (name) =>
 			page.frames().find((frame) => frameId(frame) === id(name));
@@ -181,7 +188,7 @@ if (catalog) {
 			'Recently used option',
 		]);
 		await docs
-			.locator('iframe[src*="id=dynamic-datalist--basic-get"]')
+			.locator(`iframe[src*="id=${id('basic-get')}"]`)
 			.scrollIntoViewIfNeeded();
 		await expect(
 			frame('basic-get').locator('dynamic-datalist input'),
@@ -193,7 +200,7 @@ if (catalog) {
 			frame('basic-get').locator('datalist option').first(),
 		).toHaveText('Pine - Result 1');
 		await docs
-			.locator('iframe[src*="id=dynamic-datalist--post-request"]')
+			.locator(`iframe[src*="id=${id('post-request')}"]`)
 			.scrollIntoViewIfNeeded();
 		await expect(
 			frame('post-request').locator('dynamic-datalist input'),

@@ -10,6 +10,46 @@
 			"demoBase": "demo/",
 			"registrationExport": "./define.js",
 			"cemPath": "custom-elements.json"
+		},
+		{
+			"name": "tabbed-interface",
+			"package": "@aarongustafson/tabbed-interface",
+			"title": "Component examples/Tabbed interface",
+			"runtimeRoot": "../node_modules/@aarongustafson/tabbed-interface",
+			"catalogPath": "examples/catalog.json",
+			"demoBase": "demo/",
+			"registrationExport": "./define.js",
+			"cemPath": "custom-elements.json"
+		},
+		{
+			"name": "dynamic-datalist",
+			"package": "@aarongustafson/dynamic-datalist",
+			"title": "Component examples/Dynamic datalist",
+			"runtimeRoot": "../node_modules/@aarongustafson/dynamic-datalist",
+			"catalogPath": "examples/catalog.json",
+			"demoBase": "demo/",
+			"registrationExport": "./define.js",
+			"cemPath": "custom-elements.json"
+		},
+		{
+			"name": "content-warning",
+			"package": "@aarongustafson/content-warning",
+			"title": "Component examples/Content warning",
+			"runtimeRoot": "../node_modules/@aarongustafson/content-warning",
+			"catalogPath": "examples/catalog.json",
+			"demoBase": "demo/",
+			"registrationExport": "./define.js",
+			"cemPath": "custom-elements.json"
+		},
+		{
+			"name": "form-dropzone",
+			"package": "@aarongustafson/form-dropzone",
+			"title": "Component examples/Form dropzone",
+			"runtimeRoot": "../node_modules/@aarongustafson/form-dropzone",
+			"catalogPath": "examples/catalog.json",
+			"demoBase": "demo/",
+			"registrationExport": "./define.js",
+			"cemPath": "custom-elements.json"
 		}
 	]
 }
