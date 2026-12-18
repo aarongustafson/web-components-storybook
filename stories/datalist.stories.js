@@ -60,7 +60,7 @@ Use this Playground to adjust configuration. The other examples come from the co
 	beforeEach({ msw }) {
 		msw.use(
 			cityHandler(() => ({
-				key: playgroundArgs.queryKey,
+				key: playgroundArgs.queryKey || 'query',
 				language: playgroundArgs.language,
 				wait: playgroundArgs.scenario === 'slow' ? 1500 : 200,
 				empty: playgroundArgs.scenario === 'empty',

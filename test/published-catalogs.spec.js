@@ -347,6 +347,22 @@ const datalistControl = (page, name) =>
 		has: page.getByRole('cell', { name, exact: true }),
 	});
 
+test('datalist empty query-key Control uses the component default parameter', async ({
+	page,
+}) => {
+	const preview = await openDatalistPlayground(page);
+	await datalistControl(page, 'queryKey').getByRole('textbox').fill('');
+	await expect(preview.locator('dynamic-datalist')).toHaveAttribute('key', '');
+	await preview.getByLabel('City', { exact: true }).pressSequentially('br');
+	await expect(preview.locator('datalist option')).toHaveText([
+		'Bristol',
+		'Brussels',
+	]);
+	await expect(preview.getByRole('status')).toContainText(
+		'2 suggestions available',
+	);
+});
+
 test('datalist bootstrap Control reconnects before fetching its initial suggestions', async ({
 	page,
 }) => {

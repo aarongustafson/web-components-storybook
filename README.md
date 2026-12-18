@@ -48,7 +48,7 @@ Changing its `bootstrap` Control restarts the example from the values in Control
 because the component reads that setting when it connects. Language changes keep
 the entered value while updating the authored suggestions and feedback.
 Changing the request key or scenario keeps fetched suggestions in place until
-the next response.
+the next response. An empty request key uses the component’s default, `query`.
 The maxlength **Playground** keeps interactive configuration in one place.
 Its **Example setup** controls edit the native field and surrounding markup,
 not component properties. Choose a textarea or input, generated or authored
