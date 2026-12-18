@@ -1,4 +1,6 @@
 import { html } from 'lit';
+import { guard } from 'lit/directives/guard.js';
+import { ref } from 'lit/directives/ref.js';
 import { delay, http, HttpResponse } from 'msw';
 import '@aarongustafson/dynamic-datalist/define.js';
 import { escapeAttribute } from './workbench.js';
@@ -90,6 +92,9 @@ export function suggestions({
 			endpoint="./api/cities"
 			key=${queryKey}
 			?bootstrap=${bootstrap}
+			@dynamic-datalist:ready=${(event) => {
+				showStatus(event, bootstrap ? labels.loading : labels.idle);
+			}}
 			@input=${(event) => {
 				const { value } = event.target;
 				const matchingOption = [
@@ -121,12 +126,20 @@ export function suggestions({
 				autocomplete="off"
 				.value=${value}
 			/>
-			<datalist id="${id}-cities">
-				${labels.options.map((option) => html`<option>${option}</option>`)}
-			</datalist>
-			<p class="field-status" role="status">
-				${bootstrap ? labels.loading : labels.idle}
-			</p>
+			<datalist
+				id="${id}-cities"
+				${guard([labels.options], () =>
+					ref((list) => {
+						if (list) {
+							// Responses own these children; reseed only when the language changes.
+							list.replaceChildren(
+								...labels.options.map((option) => new Option(option)),
+							);
+						}
+					}),
+				)}
+			></datalist>
+			<p class="field-status" role="status" .textContent=${labels.idle}></p>
 		</dynamic-datalist>
 	`;
 }

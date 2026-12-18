@@ -44,6 +44,11 @@ CSS shadow parts have a separate, read-only reference in Docs. They aren't
 configuration controls; use the displayed `::part()` selectors in your CSS.
 The datalist API table excludes example-only arguments: the language belongs
 to the surrounding markup, and the starting value belongs to the native input.
+Changing its `bootstrap` Control restarts the example from the values in Controls,
+because the component reads that setting when it connects. Language changes keep
+the entered value while updating the authored suggestions and feedback.
+Changing the request key or scenario keeps fetched suggestions in place until
+the next response.
 The maxlength **Playground** keeps interactive configuration in one place.
 Its **Example setup** controls edit the native field and surrounding markup,
 not component properties. Choose a textarea or input, generated or authored
@@ -268,6 +273,8 @@ selected catalogs and existing handwritten CSF stories before writing or removin
 generated files. Storybook's static parser reads handwritten IDs without running
 story modules. Choose distinct titles when stories would share an ID; existing valid titles and URLs remain
 unchanged.
+Generated stories explicitly use those planned IDs, including example IDs with
+numbers, rather than relying on Storybook's export-name conversion.
 Removing an entry removes its generated stories on the next preparation.
 An empty `components` array adds no config-based enrollment; unset legacy
 variables too to disable all catalogs.

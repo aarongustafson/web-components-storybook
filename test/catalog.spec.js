@@ -382,7 +382,10 @@ catalogTest(
 					exact: true,
 				}),
 			});
-			await expect(row).toContainText(part.description);
+			await expect(row).toBeVisible();
+			if (part.description !== undefined) {
+				await expect(row).toContainText(part.description);
+			}
 		}
 		await expect(parts.getByRole('button', { name: 'Set string' })).toHaveCount(
 			0,

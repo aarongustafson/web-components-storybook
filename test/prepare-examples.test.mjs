@@ -16,6 +16,7 @@ import { test } from 'node:test';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { build, createServer } from 'vite';
+import { loadCsf } from 'storybook/internal/csf-tools';
 import { prepareExamples, planExamples } from '../scripts/prepare-examples.js';
 import { sourceCode } from '../adapter/component-examples.js';
 
@@ -63,12 +64,17 @@ test('welcome navigation includes only eligible stories with the selected titles
 
 test('form and maxlength catalog browser scenarios skip excluded examples and entirely excluded catalogs', (t) => {
 	const options = fixture(t);
+	const otherArtifacts = join(options.cwd, 'test-results');
+	mkdirSync(otherArtifacts, { recursive: true });
+	const otherTrace = join(otherArtifacts, 'unrelated-trace.txt');
+	writeFileSync(otherTrace, 'Retain another test run trace.');
 	const repository = fileURLToPath(new URL('../', import.meta.url));
 	const config = join(options.root, 'playwright.config.mjs');
 	writeFileSync(
 		config,
 		`export default ${JSON.stringify({
 			testDir: join(repository, 'test'),
+			outputDir: join(options.root, 'browser-results'),
 			testMatch: ['form-catalogs.spec.js', 'component-examples.spec.js'],
 			reporter: 'json',
 			workers: 1,
@@ -144,9 +150,13 @@ test('form and maxlength catalog browser scenarios skip excluded examples and en
 				'--config',
 				config,
 			],
-			{ cwd: repository, env, encoding: 'utf8' },
+			{ cwd: options.cwd, env, encoding: 'utf8' },
 		);
 		assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+		assert.ok(
+			existsSync(otherTrace),
+			'Discovery must retain other test artifacts',
+		);
 		const report = JSON.parse(result.stdout);
 		assert.equal(report.stats.skipped, 12);
 		assert.equal(report.stats.unexpected, 0);
@@ -180,6 +190,31 @@ test('generated Docs preserves manifest CSS parts without turning configuration 
 	assert.match(source, /'counter-part'|"counter-part"/);
 	assert.match(source, /::part\(counter\)/);
 	assert.match(source, /css shadow parts/);
+});
+
+test('emitted CSF story IDs match planned IDs for accepted numeric and hyphenated example IDs', async (t) => {
+	const options = fixture(t);
+	options.data.examples = ['step2', 'item-2', 'trailing-', 'two--hyphens'].map(
+		(id) => ({ ...options.data.examples[0], id, title: `Example ${id}` }),
+	);
+	writeFileSync(
+		join(options.component, 'examples/catalog.json'),
+		JSON.stringify(options.data),
+	);
+	await prepareExamples({ cwd: options.cwd, componentRoot: options.component });
+	const fileName = join(options.cwd, 'stories/generated/maxlength.stories.js');
+	const csf = loadCsf(readFileSync(fileName, 'utf8'), {
+		fileName,
+		makeTitle: (title) => title,
+	}).parse();
+	const plan = await planExamples({
+		cwd: options.cwd,
+		componentRoot: options.component,
+	});
+	assert.deepEqual(
+		csf.stories.map((story) => story.id),
+		Object.values(plan.components[0].storyIds),
+	);
 });
 
 function fixture(t) {

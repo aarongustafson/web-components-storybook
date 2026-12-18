@@ -283,6 +283,7 @@ export const ${example.exportName} = meta.story({
   beforeEach: () => () => renderers[${i}].dispose(),
   render: renderers[${i}].render,
   parameters: {
+    __id: ${JSON.stringify(toId(entry.title, example.id))},
     docs: {
       description: { story: catalog.examples[${i}].description },
       source: { type: 'code', language: 'html', code: sourceCode(catalog.examples[${i}]) },

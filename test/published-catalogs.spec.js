@@ -317,15 +317,8 @@ test('published tabs method controls work and release old listeners on remount',
 test('datalist Playground updates its request fixture when Controls change', async ({
 	page,
 }) => {
-	await page.goto(
-		'/?path=/story/forms-dynamic-datalist--suggestions&globals=a11y.manual:!true',
-	);
-	const preview = page.frameLocator('#storybook-preview-iframe');
-	await waitForStoryReady(preview, 'forms-dynamic-datalist--suggestions');
-	const scenario = page
-		.getByRole('row')
-		.filter({ has: page.getByRole('cell', { name: 'scenario', exact: true }) })
-		.getByRole('combobox');
+	const preview = await openDatalistPlayground(page);
+	const scenario = datalistControl(page, 'scenario').getByRole('combobox');
 	await scenario.selectOption('failure');
 	await preview.getByLabel('City', { exact: true }).pressSequentially('br');
 	await expect(preview.getByRole('status')).toContainText(
@@ -338,4 +331,123 @@ test('datalist Playground updates its request fixture when Controls change', asy
 		'Bristol',
 		'Brussels',
 	]);
+});
+
+async function openDatalistPlayground(page) {
+	await page.goto(
+		'/?path=/story/forms-dynamic-datalist--suggestions&globals=a11y.manual:!true',
+	);
+	const preview = page.frameLocator('#storybook-preview-iframe');
+	await waitForStoryReady(preview, 'forms-dynamic-datalist--suggestions');
+	return preview;
+}
+
+const datalistControl = (page, name) =>
+	page.getByRole('row').filter({
+		has: page.getByRole('cell', { name, exact: true }),
+	});
+
+test('datalist bootstrap Control reconnects before fetching its initial suggestions', async ({
+	page,
+}) => {
+	const preview = await openDatalistPlayground(page);
+	await preview.getByLabel('City', { exact: true }).pressSequentially('br');
+	await expect(preview.locator('datalist option')).toHaveText([
+		'Bristol',
+		'Brussels',
+	]);
+	await preview.locator('dynamic-datalist').evaluate((host) => {
+		window.beforeBootstrap = host;
+	});
+	const bootstrap = datalistControl(page, 'bootstrap').getByRole('switch');
+	await bootstrap.focus();
+	await expect(bootstrap).toBeFocused();
+	await page.keyboard.press('Space');
+	await expect(preview.locator('datalist option')).toHaveText([
+		'Bristol',
+		'Brussels',
+		'Lisbon',
+		'London',
+		'Portland',
+		'Toronto',
+	]);
+	await expect(preview.getByRole('status')).toContainText(
+		'6 suggestions available',
+	);
+	await expect(preview.getByLabel('City', { exact: true })).toHaveValue('');
+	await expect(bootstrap).toBeFocused();
+	expect(
+		await preview.locator('dynamic-datalist').evaluate((host) => ({
+			reconnected: host !== window.beforeBootstrap,
+			detached: !window.beforeBootstrap.isConnected,
+		})),
+	).toEqual({ reconnected: true, detached: true });
+	await datalistControl(page, 'language')
+		.getByRole('combobox')
+		.selectOption('ar');
+	await expect(preview.locator('datalist option')).toHaveText([
+		'بيروت',
+		'القاهرة',
+	]);
+	await expect(preview.getByRole('status')).toHaveText(
+		'يمكنك اختيار اقتراح أو إدخال مدينة أخرى.',
+	);
+});
+
+test('datalist language Control updates visible authored options after a successful response', async ({
+	page,
+}) => {
+	const errors = [];
+	page.on('pageerror', (error) => errors.push(error.message));
+	const preview = await openDatalistPlayground(page);
+	await preview.getByLabel('City', { exact: true }).pressSequentially('br');
+	await expect(preview.locator('datalist option')).toHaveText([
+		'Bristol',
+		'Brussels',
+	]);
+	await datalistControl(page, 'queryKey').getByRole('textbox').fill('q');
+	await expect(preview.locator('dynamic-datalist')).toHaveAttribute('key', 'q');
+	await expect(preview.locator('datalist option')).toHaveText([
+		'Bristol',
+		'Brussels',
+	]);
+	await datalistControl(page, 'language')
+		.getByRole('combobox')
+		.selectOption('ar');
+	await expect(preview.getByLabel('المدينة', { exact: true })).toHaveValue(
+		'br',
+	);
+	await expect(preview.locator('datalist option')).toHaveText([
+		'بيروت',
+		'القاهرة',
+	]);
+	await preview.getByLabel('المدينة', { exact: true }).fill('');
+	await preview.getByLabel('المدينة', { exact: true }).pressSequentially('r');
+	await expect(preview.locator('datalist option')).toHaveCount(0);
+	await expect(preview.getByRole('status')).toHaveText(
+		'لا توجد اقتراحات مطابقة. يمكنك إدخال مدينتك.',
+	);
+	expect(errors).toEqual([]);
+});
+
+test('datalist language Control updates status after imperative failure feedback', async ({
+	page,
+}) => {
+	const errors = [];
+	page.on('pageerror', (error) => errors.push(error.message));
+	const preview = await openDatalistPlayground(page);
+	await datalistControl(page, 'scenario')
+		.getByRole('combobox')
+		.selectOption('failure');
+	await preview.getByLabel('City', { exact: true }).pressSequentially('br');
+	await expect(preview.getByRole('status')).toContainText(
+		'Suggestions could not load',
+	);
+	await datalistControl(page, 'language')
+		.getByRole('combobox')
+		.selectOption('ar');
+	await expect(preview.getByRole('status')).toHaveText(
+		'يمكنك اختيار اقتراح أو إدخال مدينة أخرى.',
+	);
+	expect(errors).toEqual([]);
 });

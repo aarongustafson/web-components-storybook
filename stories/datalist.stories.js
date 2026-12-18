@@ -1,4 +1,5 @@
 import { html } from 'lit';
+import { keyed } from 'lit/directives/keyed.js';
 import { fn } from 'storybook/test';
 import preview from '../.storybook/preview.js';
 import { cityHandler, suggestions, suggestionsSource } from './suggestions.js';
@@ -80,7 +81,7 @@ Use this Playground to adjust configuration. The other examples come from the co
 					lang=${args.language}
 					dir=${args.language === 'ar' ? 'rtl' : 'ltr'}
 				>
-					${suggestions({ id: context.id, ...args })}
+					${keyed(args.bootstrap, suggestions({ id: context.id, ...args }))}
 				</section>
 			</main>
 		`;
