@@ -49,6 +49,8 @@ because the component reads that setting when it connects. Language changes keep
 the entered value while updating the authored suggestions and feedback.
 Changing the request key or scenario keeps fetched suggestions in place until
 the next response. An empty request key uses the component’s default, `query`.
+Only the datalist Playground and combined form start the mock API. The welcome
+page and other examples can render without registering that service worker.
 The maxlength **Playground** keeps interactive configuration in one place.
 Its **Example setup** controls edit the native field and surrounding markup,
 not component properties. Choose a textarea or input, generated or authored

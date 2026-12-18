@@ -175,6 +175,31 @@ src="/iframe.html?id=introduction--welcome&viewMode=story&globals=a11y.manual:!t
 	).toBeVisible({ timeout: 15_000 });
 });
 
+test('welcome remains usable when API mocking is unavailable', async ({
+	page,
+}) => {
+	await page.addInitScript(() => {
+		if ('serviceWorker' in navigator) {
+			navigator.serviceWorker.register = async () => {
+				throw new DOMException('Mock API unavailable', 'SecurityError');
+			};
+		}
+	});
+	await page.goto(
+		'/iframe.html?id=introduction--welcome&viewMode=story&globals=a11y.manual:!true',
+	);
+	await waitForStoryReady(page, 'introduction--welcome');
+	await page.getByRole('link', { name: /Explore character counts/ }).click();
+	await expect(page).toHaveURL(
+		/\/\?path=\/story\/forms-maxlength-progress--default/,
+	);
+	await expect(
+		page
+			.frameLocator('#storybook-preview-iframe')
+			.getByLabel('Short description'),
+	).toBeVisible({ timeout: 15_000 });
+});
+
 test('Controls update the real field and Code shows authored HTML', async ({
 	page,
 }) => {

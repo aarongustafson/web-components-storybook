@@ -2,7 +2,12 @@ import { html } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 import { fn } from 'storybook/test';
 import preview from '../.storybook/preview.js';
-import { cityHandler, suggestions, suggestionsSource } from './suggestions.js';
+import {
+	cityHandler,
+	setupCityApi,
+	suggestions,
+	suggestionsSource,
+} from './suggestions.js';
 import { componentDocs } from './workbench.js';
 
 let playgroundArgs;
@@ -57,8 +62,9 @@ Use this Playground to adjust configuration. The other examples come from the co
 		value: '',
 		scenario: 'success',
 	},
-	beforeEach({ msw }) {
-		msw.use(
+	async beforeEach(context) {
+		const cleanup = await setupCityApi(context);
+		context.msw.use(
 			cityHandler(() => ({
 				key: playgroundArgs.queryKey || 'query',
 				language: playgroundArgs.language,
@@ -67,6 +73,7 @@ Use this Playground to adjust configuration. The other examples come from the co
 				fail: playgroundArgs.scenario === 'failure',
 			})),
 		);
+		return cleanup;
 	},
 	render: (args, context) => {
 		playgroundArgs = args;

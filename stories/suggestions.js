@@ -2,8 +2,26 @@ import { html } from 'lit';
 import { guard } from 'lit/directives/guard.js';
 import { ref } from 'lit/directives/ref.js';
 import { delay, http, HttpResponse } from 'msw';
+import { setupWorker } from 'msw/browser';
+import { createPreviewAnnotations } from 'msw-storybook-addon/preview';
 import '@aarongustafson/dynamic-datalist/define.js';
 import { escapeAttribute } from './workbench.js';
+
+export const setupCityApi = createPreviewAnnotations(async () => {
+	const worker = setupWorker();
+	await worker.start({
+		quiet: true,
+		serviceWorker: {
+			url: new URL('./mockServiceWorker.js', window.location.href).href,
+		},
+		onUnhandledRequest(request, print) {
+			if (new URL(request.url).pathname.includes('/api/')) {
+				print.error();
+			}
+		},
+	});
+	return worker;
+}).beforeEach;
 
 const cities = [
 	'Bristol',
