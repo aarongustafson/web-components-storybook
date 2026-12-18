@@ -43,6 +43,57 @@ const runStep = (command, github) => {
 		: true;
 };
 
+function assertBrowserJobPolicy(source) {
+	const section = source.match(/^jobs:\n([\s\S]*)$/m);
+	assert.ok(section, 'The workflow must declare jobs.');
+	const jobs = section[1].split(/(?=^  [\w-]+:\n)/m);
+	for (const job of jobs) {
+		if (!/^\s+(?:- )?run: (?:npm test|npx playwright install\b.*)$/m.test(job))
+			continue;
+		if (job.includes('run: npm run build\n')) continue;
+		const condition = job.match(/^    if: (.+)$/m);
+		assert.ok(condition, 'Browser-only jobs need a job-scope draft guard.');
+		const expression = condition[1].replace(/^\$\{\{\s*|\s*\}\}$/g, '');
+		for (const [github, expected] of [
+			[event('pull_request', true), false],
+			[event('pull_request', false), true],
+			[event('push', undefined, 'refs/heads/main'), true],
+			[event('workflow_dispatch', undefined, 'refs/heads/main'), true],
+			[event('workflow_dispatch', undefined, 'refs/heads/topic'), true],
+		]) {
+			assert.equal(
+				evaluate(expression, { github }),
+				expected,
+				`Browser job policy for ${github.event_name}`,
+			);
+		}
+	}
+}
+
+test('browser-only jobs guard runner allocation at job scope and retain main/manual verification', () => {
+	assertBrowserJobPolicy(workflow);
+	const browserJob = `jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - run: npm test
+        if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
+`;
+	assert.throws(
+		() => assertBrowserJobPolicy(browserJob),
+		/job-scope draft guard/,
+	);
+	const guarded = browserJob.replace(
+		'    runs-on:',
+		"    if: github.event_name != 'pull_request' || github.event.pull_request.draft != true\n    runs-on:",
+	);
+	assert.doesNotThrow(() => assertBrowserJobPolicy(guarded));
+	assert.throws(
+		() => assertBrowserJobPolicy(guarded.replace(' || ', ' && ')),
+		/Browser job policy/,
+	);
+});
+
 test('PR lifecycle events rerun policy and share cancellation across draft transitions', () => {
 	assert.match(
 		workflow,

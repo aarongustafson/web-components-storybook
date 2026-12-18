@@ -101,6 +101,9 @@ changes reach `main`, it checks and builds the site, uploads only
 
 Draft pull requests run formatting, script tests, and a production build on
 Node 24. They do not install Playwright's browser engines or run browser tests.
+The same runner handles these required build checks and the ready-only browser
+steps. If browser checks move to a separate job, guard that job itself against
+drafts; step guards alone still allocate its runner.
 Marking a pull request ready runs full Chromium, Firefox, and WebKit verification;
 subsequent ready pushes, `main`, and manual dispatches also run the full suite.
 Returning to draft starts the cheaper checks and cancels the previous PR run.
