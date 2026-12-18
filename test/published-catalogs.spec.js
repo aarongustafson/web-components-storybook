@@ -41,10 +41,13 @@ test('welcome cards link only to available stories under the selected enrollment
 			),
 		);
 	for (const id of links) expect(entries[id]?.type).toBe('story');
-	for (const name of ['content-warning', 'form-dropzone']) {
+	for (const [name, example] of [
+		['content-warning', 'single-warning-type'],
+		['form-dropzone', 'single-file-picker'],
+		['form-fieldset-progress', 'getting-started'],
+		['form-matching-fields', 'password-confirmation'],
+	]) {
 		const entry = enrollments.find((entry) => entry.name === name);
-		const example =
-			name === 'content-warning' ? 'single-warning-type' : 'single-file-picker';
 		const id = entry ? storyId(name, example) : null;
 		await expect(
 			page.locator('.component-card').filter({ hasText: `<${name}>` }),

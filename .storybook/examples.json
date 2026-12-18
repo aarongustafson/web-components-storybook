@@ -50,6 +50,26 @@
 			"demoBase": "demo/",
 			"registrationExport": "./define.js",
 			"cemPath": "custom-elements.json"
+		},
+		{
+			"name": "form-fieldset-progress",
+			"package": "@aarongustafson/form-fieldset-progress",
+			"title": "Component examples/Fieldset progress",
+			"runtimeRoot": "../node_modules/@aarongustafson/form-fieldset-progress",
+			"catalogPath": "examples/catalog.json",
+			"demoBase": "demo/",
+			"registrationExport": "./define.js",
+			"cemPath": "custom-elements.json"
+		},
+		{
+			"name": "form-matching-fields",
+			"package": "@aarongustafson/form-matching-fields",
+			"title": "Component examples/Matching fields",
+			"runtimeRoot": "../node_modules/@aarongustafson/form-matching-fields",
+			"catalogPath": "examples/catalog.json",
+			"demoBase": "demo/",
+			"registrationExport": "./define.js",
+			"cemPath": "custom-elements.json"
 		}
 	]
 }

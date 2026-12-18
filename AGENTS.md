@@ -19,7 +19,8 @@ of sibling checkouts and private workspace tooling.
   those example sources at the component, rebuild, and rerun `examples:prepare`;
   never edit ignored generated story files.
 - The committed `.storybook/examples.json` explicitly enrolls published maxlength,
-  tabs, datalist, Content Warning, and Dropzone catalogs by default. Keep one
+  tabs, datalist, Content Warning, Dropzone, Fieldset Progress, and Matching Fields
+  catalogs by default. Keep one
   interactive Playground for maxlength, tabs, and datalist alongside the
   package-owned examples, not duplicate handwritten variants or Docs pages.
   Preserve the Playground IDs and existing maxlength generated example URLs.

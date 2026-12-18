@@ -298,6 +298,8 @@ for (const [component, name, stories] of [
 	['component-examples-dynamic-datalist', 'dynamic-datalist', 10],
 	['component-examples-content-warning', 'content-warning', 15],
 	['component-examples-form-dropzone', 'form-dropzone', 7],
+	['component-examples-fieldset-progress', 'form-fieldset-progress', 14],
+	['component-examples-matching-fields', 'form-matching-fields', 4],
 ]) {
 	test(`${component} Docs shows shared information once and focused examples`, async ({
 		page,

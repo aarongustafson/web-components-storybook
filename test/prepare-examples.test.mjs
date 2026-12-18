@@ -19,7 +19,7 @@ import { build, createServer } from 'vite';
 import { prepareExamples, planExamples } from '../scripts/prepare-examples.js';
 import { sourceCode } from '../adapter/component-examples.js';
 
-test('default enrollment selects all five official component catalogs', async () => {
+test('default enrollment selects all seven official component catalogs', async () => {
 	const repository = fileURLToPath(new URL('../', import.meta.url));
 	const plan = await planExamples({
 		cwd: repository,
@@ -29,12 +29,14 @@ test('default enrollment selects all five official component catalogs', async ()
 		'content-warning',
 		'dynamic-datalist',
 		'form-dropzone',
+		'form-fieldset-progress',
+		'form-matching-fields',
 		'form-maxlength-progress',
 		'tabbed-interface',
 	]);
 	assert.deepEqual(
 		plan.components.map((component) => component.count),
-		[8, 13, 10, 15, 7],
+		[8, 13, 10, 15, 7, 14, 4],
 	);
 });
 

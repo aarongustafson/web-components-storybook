@@ -3,6 +3,24 @@
 	"source": "official npm releases",
 	"packages": [
 		{
+			"package": "@aarongustafson/form-fieldset-progress",
+			"version": "1.2.1",
+			"tarball": "https://registry.npmjs.org/@aarongustafson/form-fieldset-progress/-/form-fieldset-progress-1.2.1.tgz",
+			"integrity": "sha512-MZvcYQF+Ng51GR5lTb6/PeeE+6ZY0a0eEiJ/+Mr8A4dS+8qHzu4WDuvmSsTvSGZ1VKIwPv0D8fcH41svs6krKA==",
+			"archiveSha256": "07b9566f991f543e5f4b5faa7589b0530e0fcf19ff9ab4d30d183e333dbed149",
+			"catalogPath": "examples/catalog.json",
+			"catalogSha256": "2f0fd433bc5444364840b00d6e96dfdf5005b93dec9df05d72b184d535302369"
+		},
+		{
+			"package": "@aarongustafson/form-matching-fields",
+			"version": "1.2.1",
+			"tarball": "https://registry.npmjs.org/@aarongustafson/form-matching-fields/-/form-matching-fields-1.2.1.tgz",
+			"integrity": "sha512-+mdvL0e3z+LOCJMHFtaIRzO1AQkhvwHzH4MH6Y2cc1xbp+hAHQmnhWaWg54yqVEAew0ZqByddDJYcRGpOOdXaw==",
+			"archiveSha256": "f0c782e261e542066372c9bcb279e37b23e050b1f323136b2a567738d4863a15",
+			"catalogPath": "examples/catalog.json",
+			"catalogSha256": "70fa309d6b789afd913569ae9328c2076d975123d302830305e06cdcf69ce809"
+		},
+		{
 			"package": "@aarongustafson/tabbed-interface",
 			"version": "3.3.1",
 			"tarball": "https://registry.npmjs.org/@aarongustafson/tabbed-interface/-/tabbed-interface-3.3.1.tgz",

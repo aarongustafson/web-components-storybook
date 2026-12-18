@@ -20,6 +20,10 @@ This pilot includes:
   translated reveal labels.
 - **form-dropzone:** native file selection, file-type feedback, image previews,
   and translated messages.
+- **form-fieldset-progress:** section navigation, per-section validation,
+  review, reset, and configuration recovery.
+- **form-matching-fields:** matching passwords and email addresses, custom
+  mismatch messages, and Hindi feedback.
 - **Event proposal:** all three components in one native form.
 
 Use the sidebar to choose a story. Controls adjust supported configuration,
@@ -125,7 +129,7 @@ only; the components themselves remain independent.
 
 Stories use Storybook's CSF Next API. Configuration lives in `.storybook/`;
 authored examples and catalog-only styles live in `stories/`. Manifests are
-loaded directly from the five installed packages, without copied API metadata
+loaded directly from the seven installed packages, without copied API metadata
 or runtime manifest registration.
 
 Mock Service Worker intercepts the example `./api/cities` requests inside this
@@ -142,7 +146,7 @@ component references, stories, and tests aligned when reviewing an update.
 
 The component repositories build their static demo pages and versioned
 `examples/catalog.json` files from the same HTML, metadata, styles, and behavior
-modules. The adapter consumes five official installed packages and generates
+modules. The adapter consumes seven official installed packages and generates
 ordinary CSF stories under **Component examples**:
 
 | Component          | Version | Eligible examples |
@@ -152,12 +156,14 @@ ordinary CSF stories under **Component examples**:
 | Dynamic datalist   | 3.1.1   | 10                |
 | Content warning    | 1.3.2   | 15                |
 | Form dropzone      | 1.1.2   | 7                 |
+| Fieldset progress  | 1.2.1   | 14                |
+| Matching fields    | 1.2.1   | 4                 |
 
 The existing package-example URLs and Playground URL are retained. The former
 handwritten alternatives are removed; use the package examples or configure the
 Playground instead.
 
-The committed `.storybook/examples.json` explicitly enrolls these five packages.
+The committed `.storybook/examples.json` explicitly enrolls these seven packages.
 Ordinary `npm run storybook` and `npm run build` use each installed runtime,
 catalog, and API manifest together. They do not discover sibling checkouts or automatically
 enroll other packages.
@@ -235,7 +241,7 @@ to publish. Asset-free inline enrollment doesn't require demo HTML or even
 the `demo/` directory. Referenced behavior modules must still exist inside
 the selected package, and Vite must be able to bundle their dependencies.
 
-The tabs, datalist, Content Warning, and Dropzone catalog hashes and npm
+The tabs, datalist, Content Warning, Dropzone, Fieldset Progress, and Matching Fields catalog hashes and npm
 integrity metadata are recorded in
 [catalog-provenance.json](.storybook/catalog-provenance.json). Enrollment lives
 in `.storybook/examples.json`, separately from that verification record.
@@ -364,7 +370,8 @@ Updates can include major versions; review their APIs and run the checks before
 merging. Failed validation leaves the updated files available for inspection.
 
 The current component pins are maxlength progress 1.3.1, tabbed interface
-3.3.1, dynamic datalist 3.1.1, Content Warning 1.3.2, and Form Dropzone 1.1.2.
+3.3.1, dynamic datalist 3.1.1, Content Warning 1.3.2, Form Dropzone 1.1.2,
+Fieldset Progress 1.2.1, and Matching Fields 1.2.1.
 The catalog uses the preferred maxlength
 `limit-reached-message` and `limit-exceeded-message` attributes; the older
 `*-label` spellings remain supported upstream. Overrun now participates in native

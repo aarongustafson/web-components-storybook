@@ -8,6 +8,10 @@ const warningStory =
 	__COMPONENT_STORIES__['content-warning']?.['single-warning-type'];
 const dropzoneStory =
 	__COMPONENT_STORIES__['form-dropzone']?.['single-file-picker'];
+const fieldsetStory =
+	__COMPONENT_STORIES__['form-fieldset-progress']?.['getting-started'];
+const matchingStory =
+	__COMPONENT_STORIES__['form-matching-fields']?.['password-confirmation'];
 
 function navigateStory(event) {
 	if (
@@ -46,7 +50,7 @@ export const Welcome = meta.story({
 			html`
 				<p class="pilot-label">
 					A working catalog ·
-					${3 + Number(Boolean(warningStory)) + Number(Boolean(dropzoneStory))}
+					${3 + [warningStory, dropzoneStory, fieldsetStory, matchingStory].filter(Boolean).length}
 					components + 1 combination
 				</p>
 				<div class="component-grid">
@@ -124,6 +128,40 @@ export const Welcome = meta.story({
 									</p>
 									<code>&lt;form-dropzone&gt;</code>
 									<span class="card-link">Explore file selection →</span>
+								</a>`
+							: nothing
+					}
+					${
+						fieldsetStory
+							? html`<a
+									class="component-card"
+									href="./?path=/story/${fieldsetStory}"
+									target="_top"
+									@click=${navigateStory}
+								>
+									<span class="card-number">06 / Forms</span>
+									<h2>Take a longer form one section at a time.</h2>
+									<p>Fieldset navigation, validation, review, and recovery.</p>
+									<code>&lt;form-fieldset-progress&gt;</code>
+									<span class="card-link">Explore form sections →</span>
+								</a>`
+							: nothing
+					}
+					${
+						matchingStory
+							? html`<a
+									class="component-card"
+									href="./?path=/story/${matchingStory}"
+									target="_top"
+									@click=${navigateStory}
+								>
+									<span class="card-number">07 / Forms</span>
+									<h2>Confirm the details match.</h2>
+									<p>
+										Native field validation with authored mismatch messages.
+									</p>
+									<code>&lt;form-matching-fields&gt;</code>
+									<span class="card-link">Explore matching fields →</span>
 								</a>`
 							: nothing
 					}
