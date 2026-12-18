@@ -285,6 +285,20 @@ export async function planExamples({
 	const components = await Promise.all(
 		entries.map((entry) => prepareComponent(entry, generated, cwd)),
 	);
+	const owners = new Map();
+	for (const [index, component] of components.entries()) {
+		const entry = entries[index];
+		const ids = Object.values(component.storyIds);
+		if (component.count) ids.push(toId(entry.title, 'docs'));
+		for (const id of ids) {
+			if (owners.has(id)) {
+				throw new Error(
+					`Duplicate generated Storybook ID "${id}" for ${owners.get(id)} and ${entry.name}. Choose distinct enrollment titles or example IDs before preparing stories.`,
+				);
+			}
+			owners.set(id, entry.name);
+		}
+	}
 	return { entries, generated, components };
 }
 

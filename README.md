@@ -253,6 +253,10 @@ maxlength through both the config and its legacy environment variables.
 Example IDs become JavaScript export names; repeated or trailing hyphens don't
 crash preparation. IDs that produce the same export name fail before any files
 are replaced.
+Preparation also checks normalized Storybook story and Docs IDs across all
+selected catalogs before writing or removing generated files. Choose distinct
+titles when catalogs would share an ID; existing valid titles and URLs remain
+unchanged.
 Removing an entry removes its generated stories on the next preparation.
 An empty `components` array adds no config-based enrollment; unset legacy
 variables too to disable all catalogs.

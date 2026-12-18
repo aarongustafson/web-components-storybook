@@ -679,6 +679,79 @@ test('explicit enrollment uses each component and its configured catalog, demo b
 	assert.match(story, /github\.com\/aarongustafson\/dynamic-datalist#readme/);
 });
 
+test('colliding generated story and Docs IDs fail before any output is replaced or removed', async (t) => {
+	const options = fixture(t);
+	const second = join(options.root, 'second');
+	cpSync(options.component, second, { recursive: true });
+	const data = structuredClone(options.data);
+	data.component.package = '@aarongustafson/dynamic-datalist';
+	data.component.tagName = 'dynamic-datalist';
+	writeFileSync(
+		join(second, 'package.json'),
+		JSON.stringify({
+			name: data.component.package,
+			version: data.component.version,
+		}),
+	);
+	const catalogFile = join(second, 'examples/catalog.json');
+	writeFileSync(catalogFile, JSON.stringify(data));
+	const selected = [
+		enrollment(),
+		enrollment({
+			name: 'dynamic-datalist',
+			package: data.component.package,
+			title: 'Custom/Suggestions',
+			runtimeRoot: './second',
+		}),
+	];
+	const enrollmentPath = saveEnrollment(options, selected);
+	await prepareExamples({ cwd: options.cwd, enrollmentPath });
+	const generated = join(options.cwd, 'stories/generated');
+	writeFileSync(
+		join(generated, 'maxlength-behavior.js'),
+		'retained on failure',
+	);
+	const snapshot = () =>
+		Object.fromEntries(
+			readdirSync(generated).map((file) => [
+				file,
+				readFileSync(join(generated, file), 'utf8'),
+			]),
+		);
+	const before = snapshot();
+	for (const title of [
+		selected[0].title,
+		'Component examples/Maxlength_progress',
+	]) {
+		selected[1].title = title;
+		saveEnrollment(options, selected);
+		await assert.rejects(
+			prepareExamples({ cwd: options.cwd, enrollmentPath }),
+			/duplicate generated Storybook ID.*maxlength-progress--default-counter.*form-maxlength-progress.*dynamic-datalist/is,
+		);
+		assert.deepEqual(snapshot(), before);
+	}
+	data.examples[0].id = 'different-example';
+	data.examples[1].id = 'another-example';
+	writeFileSync(catalogFile, JSON.stringify(data));
+	await assert.rejects(
+		planExamples({ cwd: options.cwd, enrollmentPath }),
+		/duplicate generated Storybook ID.*--docs/is,
+	);
+	assert.deepEqual(snapshot(), before);
+	selected[1].title = 'Custom/Suggestions';
+	saveEnrollment(options, selected);
+	const valid = await planExamples({ cwd: options.cwd, enrollmentPath });
+	assert.equal(
+		valid.components[0].storyIds['default-counter'],
+		'component-examples-maxlength-progress--default-counter',
+	);
+	assert.equal(
+		valid.components[1].storyIds['different-example'],
+		'custom-suggestions--different-example',
+	);
+});
+
 test('enrollment fails before replacing stories for missing, escaping or mismatched runtime inputs', async (t) => {
 	const options = fixture(t);
 	const selected = enrollment();
