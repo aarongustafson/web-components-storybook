@@ -111,15 +111,16 @@ const concurrencyGroup = (github) => {
 		evaluate(expression, { github }),
 	);
 };
-const concurrentEvent = (eventName, number, runId) => ({
+const concurrentEvent = (eventName, number, runId, runAttempt = 1) => ({
 	workflow: 'Check and deploy Storybook',
 	event_name: eventName,
 	ref: number ? `refs/pull/${number}/merge` : 'refs/heads/main',
 	event: { pull_request: number ? { number } : {} },
 	run_id: runId,
+	run_attempt: runAttempt,
 });
 
-test('concurrency shares a group only for the same PR across runs', () => {
+test('concurrency shares a group only for first attempts of the same PR', () => {
 	const first = concurrencyGroup(concurrentEvent('pull_request', 42, 100));
 	assert.equal(
 		concurrencyGroup(concurrentEvent('pull_request', 42, 101)),
@@ -131,12 +132,40 @@ test('concurrency shares a group only for the same PR across runs', () => {
 	);
 });
 
+test('rerunning an older draft cannot displace newer ready verification', () => {
+	const draftRerun = concurrentEvent('pull_request', 42, 100, 2);
+	draftRerun.event.pull_request.draft = true;
+	const ready = concurrentEvent('pull_request', 42, 101);
+	ready.event.pull_request.draft = false;
+	assert.equal(runStep('npm test', draftRerun), false);
+	assert.equal(runStep('npm test', ready), true);
+	assert.notEqual(concurrencyGroup(draftRerun), concurrencyGroup(ready));
+});
+
+test('PR reruns use their original run ID rather than sharing a PR group', () => {
+	const rerun = concurrentEvent('pull_request', 42, 100, 2);
+	assert.equal(
+		concurrencyGroup(concurrentEvent('pull_request', 42, 100, 3)),
+		concurrencyGroup(rerun),
+	);
+	assert.notEqual(
+		concurrencyGroup(concurrentEvent('pull_request', 42, 101, 2)),
+		concurrencyGroup(rerun),
+	);
+	assert.notEqual(
+		concurrencyGroup(concurrentEvent('pull_request', 42, 100)),
+		concurrencyGroup(rerun),
+	);
+});
+
 test('concurrency keeps pending main pushes and manual runs in independent groups', () => {
 	const groups = [
 		concurrentEvent('push', undefined, 100),
 		concurrentEvent('push', undefined, 101),
 		concurrentEvent('workflow_dispatch', undefined, 102),
 		concurrentEvent('workflow_dispatch', undefined, 103),
+		concurrentEvent('workflow_dispatch', 42, 104),
+		concurrentEvent('push', 42, 105),
 	].map(concurrencyGroup);
 	assert.equal(new Set(groups).size, groups.length);
 });

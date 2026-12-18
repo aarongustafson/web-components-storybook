@@ -107,9 +107,11 @@ drafts; step guards alone still allocate its runner.
 Marking a pull request ready runs full Chromium, Firefox, and WebKit verification;
 subsequent ready pushes, `main`, and manual dispatches also run the full suite.
 Returning to draft starts the cheaper checks and cancels the previous PR run.
-Only runs for the same PR share a workflow concurrency group. Main pushes and
-manual dispatches use unique run IDs, so newer runs cannot replace their pending
-verification. Pages deployments use a separate shared concurrency group:
+Only first attempts for the same PR share a workflow concurrency group. Reruns
+use their original run IDs: GitHub retains the original event payload, so an old
+draft rerun must not cancel or displace newer ready verification. Main pushes and
+manual dispatches also use unique run IDs, so newer runs cannot replace their
+pending verification. Pages deployments use a separate shared concurrency group:
 active deployments are serialized and never cancelled by a newer run. GitHub
 can replace a pending deployment with a newer pending deployment; this does not
 skip either run's verification. After acquiring that lock, a deployment checks
