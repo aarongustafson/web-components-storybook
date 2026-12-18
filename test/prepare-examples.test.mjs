@@ -61,6 +61,93 @@ test('welcome navigation includes only eligible stories with the selected titles
 	assert.deepEqual(JSON.parse(empty.define.__COMPONENT_STORIES__), {});
 });
 
+test('form catalog browser scenarios skip excluded examples and entirely excluded catalogs', (t) => {
+	const options = fixture(t);
+	const repository = fileURLToPath(new URL('../', import.meta.url));
+	const config = join(options.root, 'playwright.config.mjs');
+	writeFileSync(
+		config,
+		`export default ${JSON.stringify({
+			testDir: join(repository, 'test'),
+			testMatch: 'form-catalogs.spec.js',
+			reporter: 'json',
+			workers: 1,
+			retries: 0,
+			timeout: 5000,
+			use: {
+				baseURL: 'http://127.0.0.1:1',
+				browserName: 'chromium',
+				launchOptions: { executablePath: join(options.root, 'no-browser') },
+			},
+		})};`,
+	);
+	const components = ['form-fieldset-progress', 'form-matching-fields'].map(
+		(name) => {
+			const runtimeRoot = join(options.root, name);
+			cpSync(
+				join(repository, 'node_modules/@aarongustafson', name),
+				runtimeRoot,
+				{ recursive: true },
+			);
+			return enrollment({
+				name,
+				package: `@aarongustafson/${name}`,
+				title: `Catalog fixture/${name}`,
+				runtimeRoot,
+			});
+		},
+	);
+	const enrollmentPath = saveEnrollment(options, components);
+	for (const allExcluded of [false, true]) {
+		for (const entry of components) {
+			const catalog = JSON.parse(
+				readFileSync(
+					join(repository, 'node_modules', entry.package, entry.catalogPath),
+					'utf8',
+				),
+			);
+			const scenarios = [
+				'getting-started',
+				'section-events',
+				'setup-recovery',
+				'password-confirmation',
+				'hindi-mismatch-message',
+			];
+			const other = catalog.examples.find(
+				(example) =>
+					example.storybook !== false && !scenarios.includes(example.id),
+			);
+			writeFileSync(
+				join(entry.runtimeRoot, entry.catalogPath),
+				JSON.stringify({
+					...catalog,
+					examples: catalog.examples.map((example) => ({
+						...example,
+						storybook: !allExcluded && example.id === other.id,
+					})),
+				}),
+			);
+		}
+		const env = { ...process.env, STORYBOOK_EXAMPLES_CONFIG: enrollmentPath };
+		delete env.STORYBOOK_MAXLENGTH_ROOT;
+		delete env.STORYBOOK_MAXLENGTH_CATALOG;
+		const result = spawnSync(
+			process.execPath,
+			[
+				join(repository, 'node_modules/@playwright/test/cli.js'),
+				'test',
+				'--config',
+				config,
+			],
+			{ cwd: repository, env, encoding: 'utf8' },
+		);
+		assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+		const report = JSON.parse(result.stdout);
+		assert.equal(report.stats.skipped, 7);
+		assert.equal(report.stats.unexpected, 0);
+	}
+});
+
 test('generated Docs preserves manifest CSS parts without turning configuration into styling controls', async (t) => {
 	const options = fixture(t);
 	writeFileSync(
