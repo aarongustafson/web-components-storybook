@@ -109,7 +109,10 @@ manual dispatches use unique run IDs, so newer runs cannot replace their pending
 verification. Pages deployments use a separate shared concurrency group:
 active deployments are serialized and never cancelled by a newer run. GitHub
 can replace a pending deployment with a newer pending deployment; this does not
-skip either run's verification.
+skip either run's verification. After acquiring that lock, a deployment checks
+the current `main` SHA and skips superseded artifacts with an explicit notice,
+so an older build finishing late cannot roll Pages back. A failed SHA lookup
+fails the job instead of deploying without the check.
 This cancellation applies to Actions runs, not shared cloud sandbox compute.
 
 The existing **Build and browser checks** check name is unchanged. A green check

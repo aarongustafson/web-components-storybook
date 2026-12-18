@@ -1,5 +1,14 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import {
+	existsSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 
@@ -87,6 +96,76 @@ test('Pages deploy concurrency serializes active deployments without cancelling 
 		deploy,
 		/concurrency:\n      group: storybook-pages\n      cancel-in-progress: false/,
 	);
+});
+
+test('serialized Pages jobs skip an older build that finishes after the current main build', (t) => {
+	const root = mkdtempSync(join(tmpdir(), 'storybook-deploy-policy-'));
+	t.after(() => rmSync(root, { recursive: true, force: true }));
+	writeFileSync(
+		join(root, 'gh'),
+		'#!/bin/sh\n[ "$*" = "api repos/example/storybook/git/ref/heads/main --jq .object.sha" ] || exit 64\nprintf "%s\\n" "$MOCK_MAIN"\nexit "${MOCK_STATUS:-0}"\n',
+		{ mode: 0o755 },
+	);
+	const deploy = workflow.slice(workflow.indexOf('\n  deploy:'));
+	const match = deploy.match(/        run: \|\n((?:          .*\n)+)/);
+	assert.ok(
+		match,
+		'The serialized job must check current main before deployment.',
+	);
+	const script = match[1].replace(/^          /gm, '');
+	const newer = 'b'.repeat(40);
+	const older = 'a'.repeat(40);
+	for (const [label, sha, currentMain, apiStatus, expected] of [
+		['newer build finishes first', newer, newer, '0', 'true'],
+		['older build finishes last', older, newer, '0', 'false'],
+		['main lookup fails', newer, newer, '1', null],
+		['invalid lookup response', newer, '', '0', null],
+	]) {
+		const output = join(root, label);
+		const result = spawnSync('bash', ['-e', '-o', 'pipefail', '-c', script], {
+			encoding: 'utf8',
+			env: {
+				...process.env,
+				PATH: `${root}:${process.env.PATH}`,
+				GH_REPO: 'example/storybook',
+				GITHUB_SHA: sha,
+				GITHUB_OUTPUT: output,
+				MOCK_MAIN: currentMain,
+				MOCK_STATUS: apiStatus,
+			},
+		});
+		if (expected === null) {
+			assert.notEqual(result.status, 0, label);
+			assert.equal(existsSync(output), false, label);
+		} else {
+			assert.equal(result.status, 0, `${label}: ${result.stderr}`);
+			assert.equal(
+				readFileSync(output, 'utf8'),
+				`current=${expected}\n`,
+				label,
+			);
+			if (expected === 'false')
+				assert.match(result.stdout, /Skipping superseded Pages artifact/);
+		}
+	}
+	assert.match(deploy, /id: main-head/);
+	assert.match(deploy, /GH_TOKEN: \$\{\{ github.token \}\}/);
+	assert.match(deploy, /GH_REPO: \$\{\{ github.repository \}\}/);
+	assert.match(
+		deploy,
+		/permissions:\n      contents: read\n      pages: write/,
+	);
+	for (const action of [
+		'actions/configure-pages@v6',
+		'actions/deploy-pages@v5',
+	]) {
+		const step = deploy
+			.split(/^      - /m)
+			.find((value) => value.includes(action));
+		assert.ok(
+			step.indexOf("if: steps.main-head.outputs.current == 'true'") >= 0,
+		);
+	}
 });
 
 for (const [label, github, full] of [

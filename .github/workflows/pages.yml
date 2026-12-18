@@ -60,13 +60,34 @@ jobs:
       group: storybook-pages
       cancel-in-progress: false
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Check current main revision
+        id: main-head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          current_main="$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq '.object.sha')"
+          if [[ ! "$current_main" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Current main lookup returned an invalid commit SHA."
+            exit 1
+          fi
+          if [ "$GITHUB_SHA" = "$current_main" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "current=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping superseded Pages artifact for $GITHUB_SHA; main is $current_main."
+          fi
       - uses: actions/configure-pages@v6
+        if: steps.main-head.outputs.current == 'true'
       - name: Deploy Storybook
+        if: steps.main-head.outputs.current == 'true'
         id: deployment
         uses: actions/deploy-pages@v5
