@@ -104,6 +104,12 @@ Node 24. They do not install Playwright's browser engines or run browser tests.
 Marking a pull request ready runs full Chromium, Firefox, and WebKit verification;
 subsequent ready pushes, `main`, and manual dispatches also run the full suite.
 Returning to draft starts the cheaper checks and cancels the previous PR run.
+Only runs for the same PR share a workflow concurrency group. Main pushes and
+manual dispatches use unique run IDs, so newer runs cannot replace their pending
+verification. Pages deployments use a separate shared concurrency group:
+active deployments are serialized and never cancelled by a newer run. GitHub
+can replace a pending deployment with a newer pending deployment; this does not
+skip either run's verification.
 This cancellation applies to Actions runs, not shared cloud sandbox compute.
 
 The existing **Build and browser checks** check name is unchanged. A green check

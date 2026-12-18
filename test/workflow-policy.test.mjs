@@ -39,10 +39,53 @@ test('PR lifecycle events rerun policy and share cancellation across draft trans
 		workflow,
 		/types: \[opened, synchronize, reopened, ready_for_review, converted_to_draft\]/,
 	);
-	assert.match(workflow, /group: storybook-\$\{\{ github.ref \}\}/);
 	assert.match(
 		workflow,
 		/cancel-in-progress: \$\{\{ github.event_name == 'pull_request' \}\}/,
+	);
+});
+
+const concurrencyGroup = (github) => {
+	const [, template] = workflow.match(/^concurrency:\n  group: (.+)$/m);
+	return template.replace(/\$\{\{ (.+?) \}\}/g, (_, expression) =>
+		evaluate(expression, { github }),
+	);
+};
+const concurrentEvent = (eventName, number, runId) => ({
+	workflow: 'Check and deploy Storybook',
+	event_name: eventName,
+	ref: number ? `refs/pull/${number}/merge` : 'refs/heads/main',
+	event: { pull_request: number ? { number } : {} },
+	run_id: runId,
+});
+
+test('concurrency shares a group only for the same PR across runs', () => {
+	const first = concurrencyGroup(concurrentEvent('pull_request', 42, 100));
+	assert.equal(
+		concurrencyGroup(concurrentEvent('pull_request', 42, 101)),
+		first,
+	);
+	assert.notEqual(
+		concurrencyGroup(concurrentEvent('pull_request', 43, 102)),
+		first,
+	);
+});
+
+test('concurrency keeps pending main pushes and manual runs in independent groups', () => {
+	const groups = [
+		concurrentEvent('push', undefined, 100),
+		concurrentEvent('push', undefined, 101),
+		concurrentEvent('workflow_dispatch', undefined, 102),
+		concurrentEvent('workflow_dispatch', undefined, 103),
+	].map(concurrencyGroup);
+	assert.equal(new Set(groups).size, groups.length);
+});
+
+test('Pages deploy concurrency serializes active deployments without cancelling them', () => {
+	const deploy = workflow.slice(workflow.indexOf('\n  deploy:'));
+	assert.match(
+		deploy,
+		/concurrency:\n      group: storybook-pages\n      cancel-in-progress: false/,
 	);
 });
 
