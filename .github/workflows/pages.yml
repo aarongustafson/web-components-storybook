@@ -2,6 +2,7 @@ name: Check and deploy Storybook
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
   push:
     branches: [main]
   workflow_dispatch:
@@ -17,6 +18,9 @@ jobs:
   build:
     name: Build and browser checks
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      FULL_VERIFICATION: ${{ github.event_name != 'pull_request' || github.event.pull_request.draft != true }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -24,17 +28,24 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium firefox webkit
-      - run: npm run check
+      - run: npm run format:check
+      - run: npm run test:scripts
+      - run: npm run build
+      - name: Install browser engines
+        if: env.FULL_VERIFICATION == 'true'
+        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Run full browser verification
+        if: env.FULL_VERIFICATION == 'true'
+        run: npm test
       - name: Save browser failure traces
-        if: failure()
+        if: failure() && env.FULL_VERIFICATION == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: browser-failures
           path: test-results/
           retention-days: 7
       - name: Upload Pages artifact
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v4
         with:
           path: storybook-static
@@ -44,6 +55,7 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       pages: write
       id-token: write

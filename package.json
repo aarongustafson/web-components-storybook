@@ -15,6 +15,7 @@
 		"build": "storybook build --disable-telemetry",
 		"preview": "serve storybook-static --config ../serve.json --listen tcp://127.0.0.1:6197 --no-clipboard --no-request-logging",
 		"test": "playwright test",
+		"test:scripts": "node --test test/*.test.mjs",
 		"format": "prettier . --write",
 		"format:check": "prettier . --check",
 		"check": "npm run format:check && npm run build && npm test"
