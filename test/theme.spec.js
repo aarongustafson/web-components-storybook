@@ -1,9 +1,16 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { enrollmentsFromEnvironment } from '../scripts/example-enrollment.js';
+import {
+	catalogTest,
+	docsId,
+	docsTitle,
+	hasExample,
+	storyFrame,
+} from './catalog-enrollment.js';
 
-const tabsEnrolled = enrollmentsFromEnvironment().some(
-	(entry) => entry.name === 'tabbed-interface',
+const tabs = 'tabbed-interface';
+const panelExamples = ['basic-use', 'rendered-fit'].filter((id) =>
+	hasExample(tabs, id),
 );
 
 async function colors(locator, colorScheme = 'light dark') {
@@ -58,10 +65,10 @@ for (const mode of ['light', 'dark']) {
 			expect(result.violations).toEqual([]);
 		}
 
-		if (!tabsEnrolled) return;
-		await page.goto('/?path=/docs/component-examples-tabbed-interface--docs');
+		if (!panelExamples.length) return;
+		await page.goto(`/?path=/docs/${docsId(tabs)}`);
 		const docs = page.frameLocator('#storybook-preview-iframe');
-		const example = docs.frameLocator('iframe').first();
+		const example = docs.frameLocator(storyFrame(tabs, panelExamples[0]));
 		await expect(example.getByRole('tab').first()).toBeVisible({
 			timeout: 15_000,
 		});
@@ -72,13 +79,11 @@ for (const mode of ['light', 'dark']) {
 			await page.getByRole('button', { name: /^Preview background/ }).click();
 			await page.getByRole('option', { name: background, exact: true }).click();
 			const scheme = background === 'Reset background' ? mode : background;
-			for (const index of [0, 7]) {
+			for (const id of panelExamples) {
 				await expect(async () => {
-					await docs.locator('iframe').nth(index).scrollIntoViewIfNeeded();
-					const panel = docs
-						.frameLocator('iframe')
-						.nth(index)
-						.getByRole('tabpanel');
+					const selector = storyFrame(tabs, id);
+					await docs.locator(selector).scrollIntoViewIfNeeded();
+					const panel = docs.frameLocator(selector).getByRole('tabpanel');
 					await expect(panel).toBeVisible();
 					const palette = await colors(panel, scheme);
 					await expect(panel).toHaveCSS('color', palette.canvasText);
@@ -129,26 +134,28 @@ for (const mode of ['light', 'dark', 'forced colors']) {
 		await expect(button).toHaveCSS('outline-style', 'solid');
 	});
 
-	test(`Docs and manager reading surfaces use system colors in ${mode}`, async ({
-		page,
-	}) => {
-		test.skip(!tabsEnrolled, 'The tabs catalog is not enrolled.');
-		await page.emulateMedia({
-			colorScheme: mode === 'dark' ? 'dark' : 'light',
-			forcedColors: mode === 'forced colors' ? 'active' : 'none',
-		});
-		await page.goto('/?path=/docs/component-examples-tabbed-interface--docs');
-		const docs = page.frameLocator('#storybook-preview-iframe');
-		await expect(
-			docs.getByRole('heading', { name: 'Tabbed interface', exact: true }),
-		).toBeVisible({ timeout: 15_000 });
-		const surface = await colors(docs.locator('.sbdocs-wrapper'));
-		expect(surface.background).toBe(surface.canvas);
-		const heading = await colors(
-			docs.getByRole('heading', { name: 'Tabbed interface', exact: true }),
-		);
-		expect(heading.foreground).toBe(heading.canvasText);
-		const manager = await colors(page.locator('body'));
-		expect(manager.foreground).toBe(manager.canvasText);
-	});
+	catalogTest(
+		tabs,
+		[],
+		`Docs and manager reading surfaces use system colors in ${mode}`,
+		async ({ page }) => {
+			await page.emulateMedia({
+				colorScheme: mode === 'dark' ? 'dark' : 'light',
+				forcedColors: mode === 'forced colors' ? 'active' : 'none',
+			});
+			await page.goto(`/?path=/docs/${docsId(tabs)}`);
+			const docs = page.frameLocator('#storybook-preview-iframe');
+			await expect(
+				docs.getByRole('heading', { name: docsTitle(tabs), exact: true }),
+			).toBeVisible({ timeout: 15_000 });
+			const surface = await colors(docs.locator('.sbdocs-wrapper'));
+			expect(surface.background).toBe(surface.canvas);
+			const heading = await colors(
+				docs.getByRole('heading', { name: docsTitle(tabs), exact: true }),
+			);
+			expect(heading.foreground).toBe(heading.canvasText);
+			const manager = await colors(page.locator('body'));
+			expect(manager.foreground).toBe(manager.canvasText);
+		},
+	);
 }

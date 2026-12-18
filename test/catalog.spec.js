@@ -2,13 +2,17 @@ import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { enrollmentsFromEnvironment } from '../scripts/example-enrollment.js';
 import { waitForStoryReady } from './story-readiness.js';
+import {
+	catalogs,
+	catalogTest,
+	docsId,
+	selectedCatalog,
+	storyFrame,
+	storyId,
+} from './catalog-enrollment.js';
 
-const enrollments = enrollmentsFromEnvironment();
-const maxlengthEnrolled = enrollments.some(
-	(entry) => entry.name === 'form-maxlength-progress',
-);
+const maxlength = selectedCatalog('form-maxlength-progress');
 
 test.beforeEach(async ({ page }) => {
 	await page.addInitScript(() => {
@@ -62,22 +66,20 @@ test('published maxlength examples retain one configurable Playground without du
 	expect(handwritten).toHaveLength(1);
 	expect(handwritten[0].id).toBe('forms-maxlength-progress--default');
 	expect(handwritten[0].name).toBe('Playground');
-	const authored =
-		entries['component-examples-maxlength-progress--default-counter'];
-	if (maxlengthEnrolled) {
+	if (maxlength?.examples.length) {
+		const authored = entries[storyId(maxlength.name, maxlength.examples[0].id)];
 		expect(authored).toBeDefined();
-		expect(authored.title).toBe(handwritten[0].title);
+		expect(authored.title).toBe(maxlength.title);
 		expect(
 			Object.values(entries).filter(
 				(entry) => entry.type === 'docs' && entry.title === authored.title,
 			),
 		).toHaveLength(1);
 	} else {
-		expect(authored).toBeUndefined();
 		expect(
 			Object.values(entries).filter(
 				(entry) =>
-					entry.type === 'docs' && entry.title === handwritten[0].title,
+					entry.importPath === './stories/generated/maxlength.stories.js',
 			),
 		).toHaveLength(0);
 	}
@@ -213,256 +215,254 @@ test('Controls update the real field and Code shows authored HTML', async ({
 	);
 });
 
-test('maxlength Docs omits example setup and preserves the component API', async ({
-	page,
-}) => {
-	test.skip(!maxlengthEnrolled, 'The maxlength catalog is not enrolled.');
-	await page.goto('/?path=/docs/component-examples-maxlength-progress--docs');
-	const table = page
-		.frameLocator('#storybook-preview-iframe')
-		.getByRole('table')
-		.first();
-	const maximum = table.getByRole('row').filter({
-		has: page.getByRole('cell', { name: 'maximum', exact: true }),
-	});
-	await expect(maximum).toBeVisible({ timeout: 15_000 });
-	await expect(maximum.getByRole('spinbutton')).toHaveCount(0);
-	await expect(maximum.getByRole('button', { name: /Set/ })).toHaveCount(0);
-	for (const name of [
-		'fieldMaxlength',
-		'value',
-		'language',
-		'fieldType',
-		'output',
-		'customMilestones',
-		'onNotification',
-	]) {
-		await expect(table.getByRole('cell', { name, exact: true })).toHaveCount(0);
-	}
-	await expect(
-		table.getByRole('button', { name: /Example setup/ }),
-	).toHaveCount(0);
-	await expect(
-		table.getByRole('cell', {
-			name: 'form-maxlength-progress:notification',
-			exact: true,
-		}),
-	).toBeVisible();
-});
+catalogTest(
+	'form-maxlength-progress',
+	[],
+	'maxlength Docs omits example setup and preserves the component API',
+	async ({ page }) => {
+		await page.goto(`/?path=/docs/${docsId('form-maxlength-progress')}`);
+		const table = page
+			.frameLocator('#storybook-preview-iframe')
+			.getByRole('table')
+			.first();
+		const maximum = table.getByRole('row').filter({
+			has: page.getByRole('cell', { name: 'maximum', exact: true }),
+		});
+		await expect(maximum).toBeVisible({ timeout: 15_000 });
+		await expect(maximum.getByRole('spinbutton')).toHaveCount(0);
+		await expect(maximum.getByRole('button', { name: /Set/ })).toHaveCount(0);
+		for (const name of [
+			'fieldMaxlength',
+			'value',
+			'language',
+			'fieldType',
+			'output',
+			'customMilestones',
+			'onNotification',
+		]) {
+			await expect(table.getByRole('cell', { name, exact: true })).toHaveCount(
+				0,
+			);
+		}
+		await expect(
+			table.getByRole('button', { name: /Example setup/ }),
+		).toHaveCount(0);
+		await expect(
+			table.getByRole('cell', {
+				name: 'form-maxlength-progress:notification',
+				exact: true,
+			}),
+		).toBeVisible();
+	},
+);
 
 for (const [component, exampleArgs, state, event, callback] of [
 	[
-		'component-examples-tabbed-interface',
+		'tabbed-interface',
 		['language', 'longLabels'],
 		'layout',
 		'tabbed-interface:change',
 		'onChange',
 	],
 ]) {
-	test(`${component} Docs distinguishes example setup from the component API`, async ({
-		page,
-	}) => {
-		test.skip(
-			!enrollments.some((entry) => entry.name === 'tabbed-interface'),
-			'The tabs catalog is not enrolled.',
+	catalogTest(
+		component,
+		[],
+		`${component} Docs distinguishes example setup from the component API`,
+		async ({ page }) => {
+			await page.goto(`/?path=/docs/${docsId(component)}`);
+			const docs = page.frameLocator('#storybook-preview-iframe');
+			const table = docs.getByRole('table').first();
+			await expect(table).toBeVisible();
+			const names = table.locator('tr > td:first-child');
+			for (const name of exampleArgs) {
+				await expect(
+					names.filter({ hasText: new RegExp(`^${name}$`) }),
+				).toHaveCount(0);
+			}
+			for (const name of [
+				callback,
+				'fieldType',
+				'output',
+				'customMilestones',
+			]) {
+				await expect(
+					names.filter({ hasText: new RegExp(`^${name}$`) }),
+				).toHaveCount(0);
+			}
+			await expect(names.filter({ hasText: event })).toBeVisible();
+			const stateRow = table.getByRole('row').filter({
+				has: page.getByRole('cell', { name: state, exact: true }),
+			});
+			await expect(stateRow).toBeVisible();
+			await expect(stateRow.getByRole('spinbutton')).toHaveCount(0);
+			await expect(stateRow.getByRole('textbox')).toHaveCount(0);
+			await expect(stateRow.getByRole('button', { name: /Set/ })).toHaveCount(
+				0,
+			);
+		},
+	);
+}
+
+for (const entry of catalogs) {
+	catalogTest(
+		entry.name,
+		[],
+		`${entry.name} Docs shows shared information once and focused examples`,
+		async ({ page }) => {
+			await page.goto(`/?path=/docs/${docsId(entry.name)}`);
+			const docs = page.frameLocator('#storybook-preview-iframe');
+			await expect(
+				docs.getByRole('link', { name: 'API reference', exact: true }),
+			).toHaveCount(1, { timeout: 15_000 });
+			await expect(
+				docs.getByRole('link', { name: 'Standalone demo', exact: true }),
+			).toHaveCount(1);
+			await expect(docs.locator('iframe')).toHaveCount(entry.examples.length);
+			const storyIds = await docs
+				.locator('iframe')
+				.evaluateAll((frames) =>
+					frames.map((frame) => new URL(frame.src).searchParams.get('id')),
+				);
+			expect(storyIds).toEqual(
+				entry.examples.map((example) => storyId(entry.name, example.id)),
+			);
+			for (let index = 0; index < entry.examples.length; index += 1) {
+				await docs.locator('iframe').nth(index).scrollIntoViewIfNeeded();
+				const example = docs.frameLocator('iframe').nth(index);
+				await expect(example.locator('.example')).toBeVisible({
+					timeout: 15_000,
+				});
+				await expect(
+					example.locator(
+						'.story-heading, .resources, .story-footer, .reading-note',
+					),
+				).toHaveCount(0);
+			}
+		},
+	);
+}
+
+catalogTest(
+	'tabbed-interface',
+	[],
+	'tabbed interface Docs lists all CSS parts separately from configuration',
+	async ({ page }) => {
+		await page.goto(`/?path=/docs/${docsId('tabbed-interface')}`);
+		const docs = page.frameLocator('#storybook-preview-iframe');
+		const enrollment = selectedCatalog('tabbed-interface');
+		const manifest = JSON.parse(
+			readFileSync(resolve(enrollment.runtimeRoot, enrollment.cemPath), 'utf8'),
 		);
-		await page.goto(`/?path=/docs/${component}--docs`);
+		const declaration = manifest.modules
+			.flatMap((module) => module.declarations ?? [])
+			.find((entry) => entry.tagName === 'tabbed-interface');
+		expect(declaration).toBeDefined();
+		const declaredParts = declaration.cssParts ?? [];
+		const heading = docs.getByRole('heading', {
+			name: 'CSS shadow parts',
+			exact: true,
+		});
+		await expect(docs.getByRole('table').first()).toBeVisible();
+		if (!declaredParts.length) {
+			await expect(heading).toHaveCount(0);
+			await expect(docs.getByRole('table').first()).not.toContainText(
+				'::part(',
+			);
+			return;
+		}
+		await expect(heading).toBeVisible({ timeout: 15_000 });
+		const parts = docs
+			.getByRole('table')
+			.filter({ hasText: `::part(${declaredParts[0].name})` });
+		for (const part of declaredParts) {
+			const row = parts.getByRole('row').filter({
+				has: docs.getByRole('cell', {
+					name: `::part(${part.name})`,
+					exact: true,
+				}),
+			});
+			await expect(row).toContainText(part.description);
+		}
+		await expect(parts.getByRole('button', { name: 'Set string' })).toHaveCount(
+			0,
+		);
+		await expect(parts.getByRole('textbox')).toHaveCount(0);
+		await expect(docs.getByRole('table').first()).not.toContainText('::part(');
+		await expect(parts.getByRole('combobox')).toHaveCount(0);
+	},
+);
+
+catalogTest(
+	'dynamic-datalist',
+	[],
+	'datalist Docs separates component APIs from example arguments',
+	async ({ page }) => {
+		await page.goto(`/?path=/docs/${docsId('dynamic-datalist')}`);
 		const docs = page.frameLocator('#storybook-preview-iframe');
 		const table = docs.getByRole('table').first();
-		await expect(table).toBeVisible();
-		const names = table.locator('tr > td:first-child');
-		for (const name of exampleArgs) {
-			await expect(
-				names.filter({ hasText: new RegExp(`^${name}$`) }),
-			).toHaveCount(0);
-		}
-		for (const name of [callback, 'fieldType', 'output', 'customMilestones']) {
-			await expect(
-				names.filter({ hasText: new RegExp(`^${name}$`) }),
-			).toHaveCount(0);
-		}
-		await expect(names.filter({ hasText: event })).toBeVisible();
-		const stateRow = table.getByRole('row').filter({
-			has: page.getByRole('cell', { name: state, exact: true }),
-		});
-		await expect(stateRow).toBeVisible();
-		await expect(stateRow.getByRole('spinbutton')).toHaveCount(0);
-		await expect(stateRow.getByRole('textbox')).toHaveCount(0);
-		await expect(stateRow.getByRole('button', { name: /Set/ })).toHaveCount(0);
-	});
-}
-
-for (const [component, name, stories] of [
-	['component-examples-maxlength-progress', 'form-maxlength-progress', 8],
-	['component-examples-tabbed-interface', 'tabbed-interface', 13],
-	['component-examples-dynamic-datalist', 'dynamic-datalist', 10],
-	['component-examples-content-warning', 'content-warning', 15],
-	['component-examples-form-dropzone', 'form-dropzone', 7],
-	['component-examples-fieldset-progress', 'form-fieldset-progress', 14],
-	['component-examples-matching-fields', 'form-matching-fields', 4],
-]) {
-	test(`${component} Docs shows shared information once and focused examples`, async ({
-		page,
-	}) => {
-		test.skip(
-			!enrollments.some((entry) => entry.name === name),
-			'The component catalog is not enrolled.',
-		);
-		await page.goto(`/?path=/docs/${component}--docs`);
-		const docs = page.frameLocator('#storybook-preview-iframe');
 		await expect(
-			docs.getByRole('link', { name: 'API reference', exact: true }),
-		).toHaveCount(1, { timeout: 15_000 });
-		await expect(
-			docs.getByRole('link', { name: 'Standalone demo', exact: true }),
-		).toHaveCount(1);
-		await expect(docs.locator('iframe')).toHaveCount(stories);
-		const storyIds = await docs
-			.locator('iframe')
-			.evaluateAll((frames) =>
-				frames.map((frame) => new URL(frame.src).searchParams.get('id')),
+			table.getByRole('cell', { name: 'endpoint', exact: true }),
+		).toBeVisible({ timeout: 15_000 });
+		for (const name of [
+			'language',
+			'value',
+			'queryKey',
+			'onUpdate',
+			'onError',
+		]) {
+			await expect(table.getByRole('cell', { name, exact: true })).toHaveCount(
+				0,
 			);
-		const entry = enrollments.find((entry) => entry.name === name);
-		const catalog = JSON.parse(
-			readFileSync(resolve(entry.runtimeRoot, entry.catalogPath), 'utf8'),
-		);
-		expect(storyIds).toEqual(
-			catalog.examples
-				.filter((example) => example.storybook !== false)
-				.map((example) => `${component}--${example.id}`),
-		);
-		for (let index = 0; index < stories; index += 1) {
-			await docs.locator('iframe').nth(index).scrollIntoViewIfNeeded();
-			const example = docs.frameLocator('iframe').nth(index);
-			await expect(example.locator('.example')).toBeVisible({
-				timeout: 15_000,
-			});
-			await expect(
-				example.locator(
-					'.story-heading, .resources, .story-footer, .reading-note',
-				),
-			).toHaveCount(0);
 		}
-	});
-}
-
-test('tabbed interface Docs lists all CSS parts separately from configuration', async ({
-	page,
-}) => {
-	test.skip(
-		!enrollments.some((entry) => entry.name === 'tabbed-interface'),
-		'The tabs catalog is not enrolled.',
-	);
-	await page.goto('/?path=/docs/component-examples-tabbed-interface--docs');
-	const docs = page.frameLocator('#storybook-preview-iframe');
-	await expect(
-		docs.getByRole('heading', { name: 'CSS shadow parts', exact: true }),
-	).toBeVisible({ timeout: 15_000 });
-	const parts = docs
-		.getByRole('table')
-		.filter({ hasText: '::part(presentation)' });
-	for (const name of [
-		'presentation',
-		'tablist',
-		'tab',
-		'selected',
-		'tabpanel',
-	]) {
+		for (const name of ['method', 'key', 'bootstrap']) {
+			await expect(
+				table
+					.locator('tr > td:first-child')
+					.filter({ hasText: new RegExp(`^${name}$`) }),
+			).toHaveCount(1);
+		}
 		await expect(
-			parts.getByRole('cell', { name: `::part(${name})`, exact: true }),
-		).toBeVisible();
-	}
-	const enrollment = enrollmentsFromEnvironment().find(
-		(entry) => entry.package === '@aarongustafson/tabbed-interface',
-	);
-	const manifest = JSON.parse(
-		readFileSync(
-			enrollment
-				? resolve(enrollment.runtimeRoot, enrollment.cemPath)
-				: new URL(
-						'../node_modules/@aarongustafson/tabbed-interface/custom-elements.json',
-						import.meta.url,
-					),
-			'utf8',
-		),
-	);
-	const declaration = manifest.modules
-		.flatMap((module) => module.declarations ?? [])
-		.find((entry) => entry.tagName === 'tabbed-interface');
-	expect(declaration).toBeDefined();
-	for (const part of declaration.cssParts) {
-		const row = parts.getByRole('row').filter({
-			has: docs.getByRole('cell', {
-				name: `::part(${part.name})`,
-				exact: true,
-			}),
-		});
-		await expect(row).toContainText(part.description);
-	}
-	await expect(parts.getByRole('button', { name: 'Set string' })).toHaveCount(
-		0,
-	);
-	await expect(parts.getByRole('textbox')).toHaveCount(0);
-	await expect(docs.getByRole('table').first()).not.toContainText('::part(');
-	await expect(parts.getByRole('combobox')).toHaveCount(0);
-});
-
-test('datalist Docs separates component APIs from example arguments', async ({
-	page,
-}) => {
-	test.skip(
-		!enrollments.some((entry) => entry.name === 'dynamic-datalist'),
-		'The datalist catalog is not enrolled.',
-	);
-	await page.goto('/?path=/docs/component-examples-dynamic-datalist--docs');
-	const docs = page.frameLocator('#storybook-preview-iframe');
-	const table = docs.getByRole('table').first();
-	await expect(
-		table.getByRole('cell', { name: 'endpoint', exact: true }),
-	).toBeVisible({ timeout: 15_000 });
-	for (const name of ['language', 'value', 'queryKey', 'onUpdate', 'onError']) {
-		await expect(table.getByRole('cell', { name, exact: true })).toHaveCount(0);
-	}
-	for (const name of ['method', 'key', 'bootstrap']) {
-		await expect(
-			table
-				.locator('tr > td:first-child')
-				.filter({ hasText: new RegExp(`^${name}$`) }),
+			table.getByRole('cell', { name: 'dynamic-datalist:update', exact: true }),
 		).toHaveCount(1);
-	}
-	await expect(
-		table.getByRole('cell', { name: 'dynamic-datalist:update', exact: true }),
-	).toHaveCount(1);
-});
+	},
+);
 
-test('Docs keeps different suggestion scenarios isolated', async ({ page }) => {
-	test.skip(
-		!enrollments.some((entry) => entry.name === 'dynamic-datalist'),
-		'The datalist catalog is not enrolled.',
-	);
-	await page.goto('/?path=/docs/component-examples-dynamic-datalist--docs');
-	const docs = page.frameLocator('#storybook-preview-iframe');
-	await expect(docs.locator('iframe')).toHaveCount(10, { timeout: 15_000 });
-	await docs.locator('iframe').first().scrollIntoViewIfNeeded();
-	const suggestions = docs.frameLocator('iframe').first();
-	await expect(suggestions.locator('input')).toBeVisible();
-	await waitForDatalists(suggestions);
-	await suggestions.locator('input').pressSequentially('oak');
-	await expect(suggestions.locator('datalist option')).not.toHaveCount(0);
-	const original = await suggestions
-		.locator('datalist option')
-		.allTextContents();
-	await docs
-		.locator('iframe[src*="--loading-errors"]')
-		.scrollIntoViewIfNeeded();
-	const delayed = docs.frameLocator('iframe[src*="--loading-errors"]');
-	await expect(delayed.locator('input')).toBeVisible();
-	await waitForDatalists(delayed);
-	await delayed.locator('input').pressSequentially('oak');
-	await expect(delayed.getByRole('status')).toContainText('Error');
-	await expect(delayed.locator('datalist option')).toHaveText(['Home']);
-	await expect(suggestions.locator('datalist option')).toHaveText(original);
-});
+catalogTest(
+	'dynamic-datalist',
+	['basic-get', 'loading-errors'],
+	'Docs keeps different suggestion scenarios isolated',
+	async ({ page }) => {
+		await page.goto(`/?path=/docs/${docsId('dynamic-datalist')}`);
+		const docs = page.frameLocator('#storybook-preview-iframe');
+		await expect(docs.locator('iframe')).toHaveCount(
+			selectedCatalog('dynamic-datalist').examples.length,
+			{ timeout: 15_000 },
+		);
+		const basicFrame = storyFrame('dynamic-datalist', 'basic-get');
+		await docs.locator(basicFrame).scrollIntoViewIfNeeded();
+		const suggestions = docs.frameLocator(basicFrame);
+		await expect(suggestions.locator('input')).toBeVisible();
+		await waitForDatalists(suggestions);
+		await suggestions.locator('input').pressSequentially('oak');
+		await expect(suggestions.locator('datalist option')).not.toHaveCount(0);
+		const original = await suggestions
+			.locator('datalist option')
+			.allTextContents();
+		await docs
+			.locator(storyFrame('dynamic-datalist', 'loading-errors'))
+			.scrollIntoViewIfNeeded();
+		const delayed = docs.frameLocator(
+			storyFrame('dynamic-datalist', 'loading-errors'),
+		);
+		await expect(delayed.locator('input')).toBeVisible();
+		await waitForDatalists(delayed);
+		await delayed.locator('input').pressSequentially('oak');
+		await expect(delayed.getByRole('status')).toContainText('Error');
+		await expect(delayed.locator('datalist option')).toHaveText(['Home']);
+		await expect(suggestions.locator('datalist option')).toHaveText(original);
+	},
+);
 
 test('the counter follows input and native enforcement', async ({ page }) => {
 	await openStory(page, 'forms-maxlength-progress--default');

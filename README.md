@@ -112,6 +112,10 @@ Firefox, and WebKit. Tests cover controls, authored source, keyboard navigation,
 counts, translations, suggestion states, and a combined form. Automated axe
 checks cover representative rendered stories.
 
+Catalog tests follow the selected enrollment's titles, eligible examples, and
+order. Scenarios that need excluded examples are skipped; an empty catalog
+doesn't have a Docs page to test. The fixed Playgrounds are still tested.
+
 Playwright puts the interactive accessibility addon in manual mode for its own
 axe checks and welcome navigation tests, avoiding background scans while a
 preview is replaced. Normal catalog visits retain the addon's automatic checks.
@@ -260,8 +264,9 @@ Example IDs become JavaScript export names; repeated or trailing hyphens don't
 crash preparation. IDs that produce the same export name fail before any files
 are replaced.
 Preparation also checks normalized Storybook story and Docs IDs across all
-selected catalogs before writing or removing generated files. Choose distinct
-titles when catalogs would share an ID; existing valid titles and URLs remain
+selected catalogs and existing handwritten CSF stories before writing or removing
+generated files. Storybook's static parser reads handwritten IDs without running
+story modules. Choose distinct titles when stories would share an ID; existing valid titles and URLs remain
 unchanged.
 Removing an entry removes its generated stories on the next preparation.
 An empty `components` array adds no config-based enrollment; unset legacy

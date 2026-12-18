@@ -61,7 +61,7 @@ test('welcome navigation includes only eligible stories with the selected titles
 	assert.deepEqual(JSON.parse(empty.define.__COMPONENT_STORIES__), {});
 });
 
-test('form catalog browser scenarios skip excluded examples and entirely excluded catalogs', (t) => {
+test('form and maxlength catalog browser scenarios skip excluded examples and entirely excluded catalogs', (t) => {
 	const options = fixture(t);
 	const repository = fileURLToPath(new URL('../', import.meta.url));
 	const config = join(options.root, 'playwright.config.mjs');
@@ -69,7 +69,7 @@ test('form catalog browser scenarios skip excluded examples and entirely exclude
 		config,
 		`export default ${JSON.stringify({
 			testDir: join(repository, 'test'),
-			testMatch: 'form-catalogs.spec.js',
+			testMatch: ['form-catalogs.spec.js', 'component-examples.spec.js'],
 			reporter: 'json',
 			workers: 1,
 			retries: 0,
@@ -81,22 +81,24 @@ test('form catalog browser scenarios skip excluded examples and entirely exclude
 			},
 		})};`,
 	);
-	const components = ['form-fieldset-progress', 'form-matching-fields'].map(
-		(name) => {
-			const runtimeRoot = join(options.root, name);
-			cpSync(
-				join(repository, 'node_modules/@aarongustafson', name),
-				runtimeRoot,
-				{ recursive: true },
-			);
-			return enrollment({
-				name,
-				package: `@aarongustafson/${name}`,
-				title: `Catalog fixture/${name}`,
-				runtimeRoot,
-			});
-		},
-	);
+	const components = [
+		'form-fieldset-progress',
+		'form-matching-fields',
+		'form-maxlength-progress',
+	].map((name) => {
+		const runtimeRoot = join(options.root, name);
+		cpSync(
+			join(repository, 'node_modules/@aarongustafson', name),
+			runtimeRoot,
+			{ recursive: true },
+		);
+		return enrollment({
+			name,
+			package: `@aarongustafson/${name}`,
+			title: `Catalog fixture/${name}`,
+			runtimeRoot,
+		});
+	});
 	const enrollmentPath = saveEnrollment(options, components);
 	for (const allExcluded of [false, true]) {
 		for (const entry of components) {
@@ -112,6 +114,9 @@ test('form catalog browser scenarios skip excluded examples and entirely exclude
 				'setup-recovery',
 				'password-confirmation',
 				'hindi-mismatch-message',
+				'default-counter',
+				'notification-events',
+				'arabic-translation',
 			];
 			const other = catalog.examples.find(
 				(example) =>
@@ -143,7 +148,7 @@ test('form catalog browser scenarios skip excluded examples and entirely exclude
 		);
 		assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
 		const report = JSON.parse(result.stdout);
-		assert.equal(report.stats.skipped, 7);
+		assert.equal(report.stats.skipped, 12);
 		assert.equal(report.stats.unexpected, 0);
 	}
 });
@@ -838,6 +843,143 @@ test('colliding generated story and Docs IDs fail before any output is replaced 
 	assert.equal(
 		valid.components[1].storyIds['different-example'],
 		'custom-suggestions--different-example',
+	);
+});
+
+test('handwritten CSF story and Docs IDs reject catalog collisions before writes without executing stories', async (t) => {
+	const options = fixture(t);
+	const selected = enrollment();
+	const enrollmentPath = saveEnrollment(options, [selected]);
+	await prepareExamples({ cwd: options.cwd, enrollmentPath });
+	const generated = join(options.cwd, 'stories/generated');
+	writeFileSync(join(generated, 'maxlength-behavior.js'), 'retain on refusal');
+	const snapshot = () =>
+		Object.fromEntries(
+			readdirSync(generated).map((file) => [
+				file,
+				readFileSync(join(generated, file), 'utf8'),
+			]),
+		);
+	const before = snapshot();
+	const authored = join(options.cwd, 'stories/authored');
+	mkdirSync(authored);
+	writeFileSync(
+		join(authored, 'welcome.stories.js'),
+		`
+		import preview from '../../.storybook/preview.js';
+		throw new Error('Story source must never execute during planning');
+		const meta = preview.meta({ title: 'Introduction' });
+		export const Welcome = meta.story({});
+		export default meta;
+	`,
+	);
+	writeFileSync(
+		join(authored, 'explicit.stories.js'),
+		`
+		export default { id: 'reserved-playground', title: 'A different title' };
+		export const Named = { parameters: { __id: 'reserved-playground--custom' } };
+	`,
+	);
+	writeFileSync(
+		join(authored, 'docs.stories.js'),
+		`
+		export default { title: 'Authored reference', tags: ['autodocs'] };
+		export const Example = {};
+	`,
+	);
+	writeFileSync(
+		join(authored, 'automatic.stories.js'),
+		`
+		export default {};
+		export const Basic = {};
+	`,
+	);
+	for (const [title, id, expected] of [
+		['Introduction', 'welcome', 'introduction--welcome'],
+		['Reserved playground', 'custom', 'reserved-playground--custom'],
+		['Authored reference', 'docs', 'authored-reference--docs'],
+		['authored/automatic', 'basic', 'authored-automatic--basic'],
+	]) {
+		selected.title = title;
+		saveEnrollment(options, [selected]);
+		options.data.examples[0].id = id;
+		writeFileSync(
+			join(options.component, 'examples/catalog.json'),
+			JSON.stringify(options.data),
+		);
+		await assert.rejects(
+			prepareExamples({ cwd: options.cwd, enrollmentPath }),
+			(error) =>
+				/duplicate.*Storybook ID/i.test(error.message) &&
+				error.message.includes(expected) &&
+				error.message.includes('.stories.js'),
+		);
+		assert.deepEqual(snapshot(), before);
+	}
+	selected.title = 'Distinct published examples';
+	saveEnrollment(options, [selected]);
+	await prepareExamples({ cwd: options.cwd, enrollmentPath });
+	assert.equal(
+		(await planExamples({ cwd: options.cwd, enrollmentPath })).components[0]
+			.storyIds.basic,
+		'distinct-published-examples--basic',
+	);
+});
+
+test('the tabs Playground initializes when a selected CEM omits optional cssParts', async (t) => {
+	const options = fixture(t);
+	const repository = fileURLToPath(new URL('../', import.meta.url));
+	const stubs = {
+		lit: 'export const html = () => {};',
+		'storybook/test': 'export const fn = () => () => {};',
+		'@aarongustafson/tabbed-interface/define.js': 'export {};',
+		'../.storybook/preview.js':
+			'export default { meta: (annotations) => ({ ...annotations, story: (story) => story }) };',
+		'./workbench.js':
+			'export const componentDocs = () => ""; export const escapeAttribute = (value) => value;',
+		'@aarongustafson/tabbed-interface/custom-elements.json':
+			'export default {modules:[{declarations:[{tagName:"tabbed-interface"}]}]};',
+	};
+	const result = await build({
+		configFile: false,
+		root: options.cwd,
+		logLevel: 'silent',
+		plugins: [
+			{
+				name: 'selected-manifest-fixture',
+				enforce: 'pre',
+				resolveId(id) {
+					if (Object.hasOwn(stubs, id))
+						return `\0fixture:${Object.keys(stubs).indexOf(id)}`;
+				},
+				load(id) {
+					if (id.startsWith('\0fixture:'))
+						return Object.values(stubs)[Number(id.slice('\0fixture:'.length))];
+				},
+			},
+		],
+		build: {
+			write: false,
+			lib: {
+				entry: join(repository, 'stories/tabs.stories.js'),
+				formats: ['es'],
+			},
+		},
+	});
+	const chunk = [result]
+		.flat()
+		.flatMap((bundle) => bundle.output)
+		.find((file) => file.type === 'chunk' && file.isEntry);
+	const story = await import(
+		`data:text/javascript;base64,${Buffer.from(chunk.code).toString('base64')}`
+	);
+	assert.equal(story.default.component, 'tabbed-interface');
+	assert.equal(story.Default.name, 'Playground');
+	assert.equal(
+		Object.values(story.default.argTypes).some(
+			(type) => type.table?.category === 'css shadow parts',
+		),
+		false,
 	);
 });
 

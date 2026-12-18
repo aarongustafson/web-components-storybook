@@ -14,7 +14,7 @@ if (!declaration) {
 
 // Storybook 11 uses "-part" arg keys; distinguish styling hooks from settings.
 const cssPartArgTypes = Object.fromEntries(
-	declaration.cssParts.map((part) => [
+	(declaration.cssParts ?? []).map((part) => [
 		`${part.name}-part`,
 		{
 			name: `::part(${part.name})`,

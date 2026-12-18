@@ -12,6 +12,8 @@ import { resolve, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { format } from 'prettier';
 import { toId } from 'storybook/internal/csf';
+import { loadCsf } from 'storybook/internal/csf-tools';
+import { userOrAutoTitleFromSpecifier } from 'storybook/internal/preview-api';
 import {
 	componentPath,
 	requireContained,
@@ -21,6 +23,51 @@ import {
 import { readExampleAssets } from './example-assets.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+
+async function handwrittenStoryIds(cwd, generated) {
+	const ids = new Map();
+	const stories = resolve(cwd, 'stories');
+	async function visit(directory) {
+		if (!existsSync(directory)) return;
+		for (const entry of await readdir(directory, { withFileTypes: true })) {
+			const file = resolve(directory, entry.name);
+			if (file === generated) continue;
+			if (entry.isDirectory()) {
+				await visit(file);
+			} else if (entry.isFile() && entry.name.endsWith('.stories.js')) {
+				const fileName = `./${relative(cwd, file).split(sep).join('/')}`;
+				const csf = loadCsf(await readFile(file, 'utf8'), {
+					fileName,
+					makeTitle: (title) =>
+						userOrAutoTitleFromSpecifier(
+							fileName,
+							{
+								directory: './stories',
+								importPathMatcher: /^\.\/stories\/.*\.stories\.js$/,
+							},
+							title,
+						),
+				}).parse();
+				for (const story of csf.stories) ids.set(story.id, fileName);
+				if (
+					csf.stories.some((story) =>
+						[...(csf.meta.tags ?? []), ...(story.tags ?? [])]
+							.reduce((tags, tag) => {
+								if (tag.startsWith('!')) tags.delete(tag.slice(1));
+								else tags.add(tag);
+								return tags;
+							}, new Set())
+							.has('autodocs'),
+					)
+				) {
+					ids.set(toId(csf.meta.id ?? csf.meta.title, 'docs'), fileName);
+				}
+			}
+		}
+	}
+	await visit(stories);
+	return ids;
+}
 
 async function behaviorImport(example, component, demoBase, generated, index) {
 	const behavior = example.live?.behavior;
@@ -285,7 +332,7 @@ export async function planExamples({
 	const components = await Promise.all(
 		entries.map((entry) => prepareComponent(entry, generated, cwd)),
 	);
-	const owners = new Map();
+	const owners = await handwrittenStoryIds(cwd, generated);
 	for (const [index, component] of components.entries()) {
 		const entry = entries[index];
 		const ids = Object.values(component.storyIds);
