@@ -1,0 +1,75 @@
+{
+	"schemaVersion": 1,
+	"components": [
+		{
+			"name": "form-maxlength-progress",
+			"package": "@aarongustafson/form-maxlength-progress",
+			"title": "Component examples/Maxlength progress",
+			"runtimeRoot": "../node_modules/@aarongustafson/form-maxlength-progress",
+			"catalogPath": "examples/catalog.json",
+			"demoBase": "demo/",
+			"registrationExport": "./define.js",
+			"cemPath": "custom-elements.json"
+		},
+		{
+			"name": "tabbed-interface",
+			"package": "@aarongustafson/tabbed-interface",
+			"title": "Component examples/Tabbed interface",
+			"runtimeRoot": "../node_modules/@aarongustafson/tabbed-interface",
+			"catalogPath": "examples/catalog.json",
+			"demoBase": "demo/",
+			"registrationExport": "./define.js",
+			"cemPath": "custom-elements.json"
+		},
+		{
+			"name": "dynamic-datalist",
+			"package": "@aarongustafson/dynamic-datalist",
+			"title": "Component examples/Dynamic datalist",
+			"runtimeRoot": "../node_modules/@aarongustafson/dynamic-datalist",
+			"catalogPath": "examples/catalog.json",
+			"demoBase": "demo/",
+			"registrationExport": "./define.js",
+			"cemPath": "custom-elements.json"
+		},
+		{
+			"name": "content-warning",
+			"package": "@aarongustafson/content-warning",
+			"title": "Component examples/Content warning",
+			"runtimeRoot": "../node_modules/@aarongustafson/content-warning",
+			"catalogPath": "examples/catalog.json",
+			"demoBase": "demo/",
+			"registrationExport": "./define.js",
+			"cemPath": "custom-elements.json"
+		},
+		{
+			"name": "form-dropzone",
+			"package": "@aarongustafson/form-dropzone",
+			"title": "Component examples/Form dropzone",
+			"runtimeRoot": "../node_modules/@aarongustafson/form-dropzone",
+			"catalogPath": "examples/catalog.json",
+			"demoBase": "demo/",
+			"registrationExport": "./define.js",
+			"cemPath": "custom-elements.json"
+		},
+		{
+			"name": "form-fieldset-progress",
+			"package": "@aarongustafson/form-fieldset-progress",
+			"title": "Component examples/Fieldset progress",
+			"runtimeRoot": "../node_modules/@aarongustafson/form-fieldset-progress",
+			"catalogPath": "examples/catalog.json",
+			"demoBase": "demo/",
+			"registrationExport": "./define.js",
+			"cemPath": "custom-elements.json"
+		},
+		{
+			"name": "form-matching-fields",
+			"package": "@aarongustafson/form-matching-fields",
+			"title": "Component examples/Matching fields",
+			"runtimeRoot": "../node_modules/@aarongustafson/form-matching-fields",
+			"catalogPath": "examples/catalog.json",
+			"demoBase": "demo/",
+			"registrationExport": "./define.js",
+			"cemPath": "custom-elements.json"
+		}
+	]
+}

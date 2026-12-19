@@ -3,7 +3,7 @@ import { fn } from 'storybook/test';
 import '@aarongustafson/tabbed-interface/define.js';
 import '@aarongustafson/form-maxlength-progress/define.js';
 import preview from '../.storybook/preview.js';
-import { cityHandler, suggestions } from './suggestions.js';
+import { cityHandler, setupCityApi, suggestions } from './suggestions.js';
 import { workbench } from './workbench.js';
 
 const meta = preview.meta({
@@ -48,8 +48,10 @@ const meta = preview.meta({
 		onUpdate: fn(),
 		onError: fn(),
 	},
-	beforeEach({ msw }) {
-		msw.use(cityHandler());
+	async beforeEach(context) {
+		const cleanup = await setupCityApi(context);
+		context.msw.use(cityHandler());
+		return cleanup;
 	},
 	render: (args, { id }) =>
 		workbench(

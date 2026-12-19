@@ -1,0 +1,36 @@
+import {
+	Meta,
+	Title,
+	Description,
+	Primary,
+	Controls,
+	Stories,
+	ArgTypes,
+	useOf,
+} from '@storybook/addon-docs/blocks';
+
+export const CssParts = () => {
+	const { story } = useOf('story', ['story']);
+	const hasParts = Object.values(story.argTypes).some(
+		(argType) => argType.table?.category === 'css shadow parts',
+	);
+	return hasParts ? (
+		<section aria-label="CSS shadow parts">
+			<h2>CSS shadow parts</h2>
+			<p>
+				Style these shadow-DOM hooks with CSS, not HTML attributes or JavaScript
+				properties.
+			</p>
+			<ArgTypes include={/^::part\(/} />
+		</section>
+	) : null;
+};
+
+<Meta isTemplate />
+
+<Title />
+<Description />
+<Primary />
+<Controls />
+<CssParts />
+<Stories includePrimary={false} />
