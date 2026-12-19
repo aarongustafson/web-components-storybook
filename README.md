@@ -399,6 +399,41 @@ source. The workflow validates pull requests without deploying them. After
 changes reach `main`, it checks and builds the site, uploads only
 `storybook-static`, and deploys through a separate dependent job.
 
+Draft pull requests run formatting, script tests, and a production build on
+Node 24. They do not install Playwright's browser engines or run browser tests.
+The same runner handles these required build checks and the ready-only browser
+steps. If browser checks move to a separate job, guard that job itself against
+drafts; step guards alone still allocate its runner.
+Marking a pull request ready runs full Chromium, Firefox, and WebKit verification;
+subsequent ready pushes, `main`, and manual dispatches also run the full suite.
+Returning to draft starts the cheaper checks and cancels the previous PR run.
+Only first attempts for the same PR share a workflow concurrency group. Reruns
+use their original run IDs: GitHub retains the original event payload, so an old
+draft rerun must not cancel or displace newer ready verification. Main pushes and
+manual dispatches also use unique run IDs, so newer runs cannot replace their
+pending verification. Pages deployments use a separate shared concurrency group:
+active deployments are serialized and never cancelled by a newer run. GitHub
+can replace a pending deployment with a newer pending deployment; this does not
+skip either run's verification. After acquiring that lock, a deployment checks
+the current `main` SHA and skips superseded artifacts with an explicit notice,
+so an older build finishing late cannot roll Pages back. A failed SHA lookup
+fails the job instead of deploying without the check.
+This cancellation applies to Actions runs, not shared cloud sandbox compute.
+
+The existing **Build and browser checks** check name is unchanged. A green check
+on a draft means only the draft checks passed; it is not full verification or
+merge approval. There is no manual browser-skip input. Ready PRs cannot skip the
+browser steps, and a failed browser suite fails the check. Keep this check
+required if configuring branch protection or rulesets. Verification has a
+30-minute job limit (recent full runs took about 13–16 minutes); the separate
+Pages deployment has a 10-minute limit. Local `npm run check` is unchanged.
+
+Copilot review automation is configured separately from Actions. In GitHub's
+repository rulesets and Copilot code-review settings, inspect automatic review
+on draft PRs and review-on-every-push options before enabling them. Personal or
+organization settings may also apply. This workflow does not modify those
+settings or request a paid review on every draft push.
+
 Build assets, story links, API mocks, and the service worker use relative paths
 so the catalog can live under `/web-components-storybook/`. No tokens or paid
 hosting services are needed in the application. The deployment job uses GitHub's
