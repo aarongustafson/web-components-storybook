@@ -1,0 +1,115 @@
+import { lstat, readFile, realpath } from 'node:fs/promises';
+import { resolve, relative, sep } from 'node:path';
+import { componentPath, requireContained } from './example-enrollment.js';
+
+const prefix = 'component-assets/';
+const modulePath =
+	/^(?:[A-Za-z0-9_-][A-Za-z0-9._-]*\/)*[A-Za-z0-9_-][A-Za-z0-9._-]*\.js$/;
+
+async function inspectPath(root, file, label) {
+	const paths = [root];
+	for (const segment of relative(root, file).split(sep)) {
+		paths.push(resolve(paths.at(-1), segment));
+	}
+	let info;
+	for (const path of paths) {
+		try {
+			info = await lstat(path);
+		} catch (error) {
+			if (error.code === 'ENOENT') return;
+			throw error;
+		}
+		if (info.isSymbolicLink())
+			throw new Error(`${label} must not contain a symlink: ${path}`);
+	}
+	return info;
+}
+
+export async function readExampleAssets(entry, catalog, cwd, eligible) {
+	if (catalog.assets !== undefined && !Array.isArray(catalog.assets))
+		throw new Error(`Example assets for ${entry.name} must be an array.`);
+	if (!eligible) return [];
+	const assets = [];
+	const names = new Set();
+	for (const asset of catalog.assets ?? []) {
+		if (
+			!asset ||
+			typeof asset !== 'object' ||
+			Object.keys(asset).some((key) => key !== 'file' && key !== 'output') ||
+			typeof asset.file !== 'string' ||
+			typeof asset.output !== 'string'
+		) {
+			throw new Error(
+				`Unsupported example asset mapping for ${entry.name}; only declared JavaScript file/output pairs are supported.`,
+			);
+		}
+		const file = componentPath(
+			entry.runtimeRoot,
+			asset.output,
+			'Asset output path',
+		);
+		componentPath(entry.runtimeRoot, asset.file, 'Asset authored path');
+		if (!modulePath.test(asset.output) || !modulePath.test(asset.file)) {
+			throw new Error(
+				`Unsupported example asset path or mapping for ${entry.name}; use canonical relative .js module paths.`,
+			);
+		}
+		const fileName = `${prefix}${entry.name}/${asset.output}`;
+		const key = fileName.toLowerCase();
+		if (names.has(key))
+			throw new Error(`Example asset URL collision: ${fileName}`);
+		names.add(key);
+		const publicRoot = resolve(cwd, 'public');
+		if (
+			await inspectPath(
+				publicRoot,
+				resolve(publicRoot, fileName),
+				'Public asset destination',
+			)
+		)
+			throw new Error(
+				`Example asset URL collision with a public file: ${fileName}`,
+			);
+		const info = await inspectPath(entry.runtimeRoot, file, 'Example asset');
+		if (!info?.isFile())
+			throw new Error(`Example asset is missing or not a file: ${file}`);
+		requireContained(
+			await realpath(entry.runtimeRoot),
+			await realpath(file),
+			'Example asset',
+		);
+		assets.push({ fileName, source: await readFile(file) });
+	}
+	return assets;
+}
+
+export function exampleAssetsPlugin(assets) {
+	const files = new Map(
+		assets.map((asset) => [`/${asset.fileName}`, asset.source]),
+	);
+	return {
+		name: 'component-example-module-assets',
+		configureServer(server) {
+			server.middlewares.use((request, response, next) => {
+				const path = request.url?.split('?')[0];
+				if (!path?.startsWith(`/${prefix}`)) return next();
+				const source = files.get(path);
+				if (!source) {
+					response.statusCode = 404;
+					response.end('Undeclared example asset');
+					return;
+				}
+				response.setHeader('Content-Type', 'text/javascript; charset=utf-8');
+				response.setHeader('X-Content-Type-Options', 'nosniff');
+				response.end(source);
+			});
+		},
+		generateBundle(_, bundle) {
+			for (const { fileName, source } of assets) {
+				if (bundle[fileName])
+					throw new Error(`Example asset URL collision in build: ${fileName}`);
+				this.emitFile({ type: 'asset', fileName, source });
+			}
+		},
+	};
+}

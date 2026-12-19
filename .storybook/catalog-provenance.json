@@ -1,0 +1,60 @@
+{
+	"schemaVersion": 1,
+	"source": "official npm releases",
+	"packages": [
+		{
+			"package": "@aarongustafson/form-fieldset-progress",
+			"version": "1.2.1",
+			"tarball": "https://registry.npmjs.org/@aarongustafson/form-fieldset-progress/-/form-fieldset-progress-1.2.1.tgz",
+			"integrity": "sha512-MZvcYQF+Ng51GR5lTb6/PeeE+6ZY0a0eEiJ/+Mr8A4dS+8qHzu4WDuvmSsTvSGZ1VKIwPv0D8fcH41svs6krKA==",
+			"archiveSha256": "07b9566f991f543e5f4b5faa7589b0530e0fcf19ff9ab4d30d183e333dbed149",
+			"catalogPath": "examples/catalog.json",
+			"catalogSha256": "2f0fd433bc5444364840b00d6e96dfdf5005b93dec9df05d72b184d535302369"
+		},
+		{
+			"package": "@aarongustafson/form-matching-fields",
+			"version": "1.2.1",
+			"tarball": "https://registry.npmjs.org/@aarongustafson/form-matching-fields/-/form-matching-fields-1.2.1.tgz",
+			"integrity": "sha512-+mdvL0e3z+LOCJMHFtaIRzO1AQkhvwHzH4MH6Y2cc1xbp+hAHQmnhWaWg54yqVEAew0ZqByddDJYcRGpOOdXaw==",
+			"archiveSha256": "f0c782e261e542066372c9bcb279e37b23e050b1f323136b2a567738d4863a15",
+			"catalogPath": "examples/catalog.json",
+			"catalogSha256": "70fa309d6b789afd913569ae9328c2076d975123d302830305e06cdcf69ce809"
+		},
+		{
+			"package": "@aarongustafson/tabbed-interface",
+			"version": "3.3.1",
+			"tarball": "https://registry.npmjs.org/@aarongustafson/tabbed-interface/-/tabbed-interface-3.3.1.tgz",
+			"integrity": "sha512-lfmsbaSBWKMV5Keca5IzRL2N3/GUWw4QwOPzU38oAifE59xemZk7Xm1nX1NMlYVTup1C3l9AhJ0orTf2NUfHgQ==",
+			"archiveSha256": "508b8dfe4f524c8290b0663e8496e842c0da8df4f243743ae11edaa53fb85033",
+			"catalogPath": "examples/catalog.json",
+			"catalogSha256": "6f8b51c087acab495ad6e14ccd12ac3e930bc170abc122c74bace9ef8065897d"
+		},
+		{
+			"package": "@aarongustafson/dynamic-datalist",
+			"version": "3.1.1",
+			"tarball": "https://registry.npmjs.org/@aarongustafson/dynamic-datalist/-/dynamic-datalist-3.1.1.tgz",
+			"integrity": "sha512-ZD0bvPN0aG+gnbvRGFijn4SnEsPu6JH9lUyBXwAgtcApJtMr3sE6zZTIMZuSoEAoIL1AVWgBwsGIwRkC34AX0w==",
+			"archiveSha256": "4b675145b3b50f477605d290a821a050d32c262f774ee1b20051790c27795ff6",
+			"catalogPath": "examples/catalog.json",
+			"catalogSha256": "cc6dc01cfc89cdfc60a1fe810fb4aacb93ad92961545c7e0dd76163025ab2d5b"
+		},
+		{
+			"package": "@aarongustafson/content-warning",
+			"version": "1.3.2",
+			"tarball": "https://registry.npmjs.org/@aarongustafson/content-warning/-/content-warning-1.3.2.tgz",
+			"integrity": "sha512-v9N/NyIoZUjV6XHjjnwT/MHzvO6maQOuBDcx5sq2XqTidqCYs8PFLYMFYGcwr/ZSAupfUQ3oQI3ty2PU73L8pA==",
+			"archiveSha256": "339ccb8d94efe54ff37aef2feac95dcc613775f9de94c57af8f51f22aca1b9bd",
+			"catalogPath": "examples/catalog.json",
+			"catalogSha256": "a1c01e9b41f101cc5e812b47e3ecf017d8cf127056768ecddbddb227bd93ec58"
+		},
+		{
+			"package": "@aarongustafson/form-dropzone",
+			"version": "1.1.2",
+			"tarball": "https://registry.npmjs.org/@aarongustafson/form-dropzone/-/form-dropzone-1.1.2.tgz",
+			"integrity": "sha512-ycb90HY00325SzKRBXRsmd6BmG8sdg0jVNef/vaxrNaHct7tYhjcQWpMGPhdnaKtD92toY0DKcw5kgVk50fGjg==",
+			"archiveSha256": "0d258fec886bc4f89ab6c022f1005c7c84a36399b068cf5e04c0d09790a4fdd3",
+			"catalogPath": "examples/catalog.json",
+			"catalogSha256": "1e3820fccc25c7ee0e44dd7817dd819c21941e555465d9065fb83aab54d9dabb"
+		}
+	]
+}

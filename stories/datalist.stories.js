@@ -1,75 +1,100 @@
 import { html } from 'lit';
+import { keyed } from 'lit/directives/keyed.js';
 import { fn } from 'storybook/test';
 import preview from '../.storybook/preview.js';
-import { cityHandler, suggestions, suggestionsSource } from './suggestions.js';
-import { workbench } from './workbench.js';
+import {
+	cityHandler,
+	setupCityApi,
+	suggestions,
+	suggestionsSource,
+} from './suggestions.js';
+import { componentDocs } from './workbench.js';
+
+let playgroundArgs;
 
 const meta = preview.meta({
-	title: 'Forms/Dynamic datalist',
+	id: 'forms-dynamic-datalist',
+	title: 'Component examples/Dynamic datalist',
 	component: 'dynamic-datalist',
-	tags: ['autodocs'],
+	tags: ['!autodocs'],
 	parameters: {
-		controls: { disable: true },
+		controls: {
+			include: ['language', 'value', 'queryKey', 'bootstrap', 'scenario'],
+		},
 		docs: {
 			description: {
-				component:
-					'A native text input with an authored datalist. The browser owns its suggestion popup. These stories mock the endpoint locally and add their own loading, result, and error messages.',
+				component: componentDocs(
+					'dynamic-datalist',
+					`A native text input with an authored datalist. The browser owns its suggestion popup.
+
+Enter \`br\` for Bristol and Brussels. Choose a suggestion, or keep typing your own city. Requests use a local mock; the loading, result, and error messages belong to this example, not the component.
+
+Use this Playground to adjust configuration. The other examples come from the component's published demo catalog.`,
+				),
 			},
 			source: {
-				transform: (_, context) => suggestionsSource(context.id),
+				transform: (_, context) => suggestionsSource(context.id, context.args),
 			},
 		},
 	},
-	args: { onUpdate: fn(), onError: fn() },
-	beforeEach({ msw }) {
-		msw.use(cityHandler());
+	argTypes: {
+		language: {
+			control: 'select',
+			options: ['en', 'ar'],
+			table: { category: 'Example setup' },
+		},
+		value: { control: 'text', table: { category: 'Example setup' } },
+		queryKey: { control: 'text', table: { category: 'Example setup' } },
+		scenario: {
+			control: 'select',
+			options: ['success', 'slow', 'empty', 'failure'],
+			table: { category: 'Example setup' },
+		},
+		onUpdate: { control: false, table: { disable: true } },
+		onError: { control: false, table: { disable: true } },
 	},
-	render: (args, context) =>
-		workbench(
-			{
-				category: 'Forms',
-				title: 'A suggestion. Not a constraint.',
-				description:
-					'Help people find a city while leaving them free to enter the answer they need.',
-				component: 'dynamic-datalist',
-			},
-			html`
-				<section class="example" aria-label="Live example">
-					${suggestions({ id: context.id, ...args })}
+	args: {
+		onUpdate: fn(),
+		onError: fn(),
+		language: 'en',
+		bootstrap: false,
+		queryKey: 'query',
+		value: '',
+		scenario: 'success',
+	},
+	async beforeEach(context) {
+		const cleanup = await setupCityApi(context);
+		context.msw.use(
+			cityHandler(() => ({
+				key: playgroundArgs.queryKey || 'query',
+				language: playgroundArgs.language,
+				wait: playgroundArgs.scenario === 'slow' ? 1500 : 200,
+				empty: playgroundArgs.scenario === 'empty',
+				fail: playgroundArgs.scenario === 'failure',
+			})),
+		);
+		return cleanup;
+	},
+	render: (args, context) => {
+		playgroundArgs = args;
+		return html`
+			<main
+				class="workbench component-story"
+				aria-label="Dynamic datalist example"
+			>
+				<section
+					class="example"
+					aria-label=${args.language === 'ar' ? 'مثال تفاعلي' : 'Live example'}
+					lang=${args.language}
+					dir=${args.language === 'ar' ? 'rtl' : 'ltr'}
+				>
+					${keyed(args.bootstrap, suggestions({ id: context.id, ...args }))}
 				</section>
-				<aside class="reading-note" aria-label="What to try">
-					<h2>Let the browser help</h2>
-					<p>
-						Enter <kbd>br</kbd> for Bristol and Brussels. Choose a native
-						suggestion, or keep typing your own city. Requests use a local mock;
-						the loading and error messages belong to this example, not the
-						component.
-					</p>
-					<p>
-						Try Slow response, No matches, and Request failure in the sidebar.
-						The failure story keeps the authored suggestions and the text you
-						entered.
-					</p>
-				</aside>
-			`,
-		),
+			</main>
+		`;
+	},
 });
 
-export const Suggestions = meta.story({});
-export const SlowResponse = meta.story({
-	beforeEach({ msw }) {
-		msw.use(cityHandler({ wait: 1500 }));
-	},
-});
-export const NoMatches = meta.story({
-	beforeEach({ msw }) {
-		msw.use(cityHandler({ empty: true }));
-	},
-});
-export const RequestFailure = meta.story({
-	beforeEach({ msw }) {
-		msw.use(cityHandler({ fail: true }));
-	},
-});
+export const Suggestions = meta.story({ name: 'Playground' });
 
 export default meta;

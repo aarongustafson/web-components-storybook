@@ -7,13 +7,13 @@
 			BlinkMacSystemFont,
 			'Segoe UI',
 			sans-serif;
-		color: light-dark(#202c28, #eeeae0);
-		background: light-dark(#fffefa, #18221e);
+		color: CanvasText;
+		background: Canvas;
 		line-height: 1.65;
-		--ink-muted: light-dark(#52615a, #b9c9bf);
-		--accent: light-dark(#176658, #9adaca);
-		--line: light-dark(#cbd4cb, #52665a);
-		--panel: light-dark(#f3f5ef, #202f27);
+		--ink-muted: CanvasText;
+		--accent: LinkText;
+		--line: CanvasText;
+		--panel: Canvas;
 	}
 
 	*,
@@ -30,6 +30,15 @@
 		max-inline-size: 1120px;
 		margin-inline: auto;
 		padding: clamp(1.25rem, 5vw, 4rem);
+	}
+
+	.component-story {
+		max-inline-size: 56rem;
+		padding: 1rem;
+	}
+
+	.component-story:has(.responsive-tabs) {
+		max-inline-size: 80rem;
 	}
 
 	.story-heading {
@@ -85,20 +94,8 @@
 		outline-offset: 4px;
 	}
 
-	.resources {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem 1.5rem;
-		font-size: 0.875rem;
-	}
-
-	.resources a {
-		padding-block: 0.35rem;
-	}
-
 	.example {
 		padding: clamp(1.25rem, 4vw, 2.5rem);
-		border: 1px solid var(--line);
 		border-radius: 0.75rem;
 		background: var(--panel);
 	}
@@ -135,8 +132,8 @@
 		padding: 0.65rem 1rem;
 		border: 1px solid currentColor;
 		border-radius: 0.3rem;
-		color: light-dark(#fffefa, #18221e);
-		background: var(--accent);
+		color: CanvasText;
+		background: Canvas;
 		font: inherit;
 		cursor: pointer;
 	}
@@ -173,9 +170,21 @@
 	}
 
 	form-maxlength-progress[proximity='target'],
-	form-maxlength-progress[proximity='overrun'] {
+	form-maxlength-progress[proximity='overrun'],
+	form-maxlength-progress[proximity='limit'] {
 		font-weight: 750;
 		text-decoration: underline double;
+		text-underline-offset: 0.2em;
+	}
+
+	form-maxlength-progress[proximity='notice'] {
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+
+	form-maxlength-progress[proximity='warning'] {
+		font-weight: 750;
+		text-decoration: underline;
 		text-underline-offset: 0.2em;
 	}
 
@@ -188,8 +197,8 @@
 		--tabbed-interface-tab-padding: 0.8rem 1rem;
 	}
 
-	tabbed-interface::part(tablist) {
-		margin-block-end: 1.5rem;
+	.responsive-tabs::part(tab) {
+		white-space: nowrap;
 	}
 
 	.reading-note {
@@ -291,19 +300,5 @@
 		border-block-start: 1px solid var(--line);
 		color: var(--ink-muted);
 		font-size: 0.8rem;
-	}
-
-	@media (forced-colors: active) {
-		.example button {
-			color: ButtonText;
-			background: ButtonFace;
-		}
-
-		:root {
-			--ink-muted: CanvasText;
-			--accent: LinkText;
-			--line: CanvasText;
-			--panel: Canvas;
-		}
 	}
 }
