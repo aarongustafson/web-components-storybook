@@ -18,17 +18,26 @@ export function sourceCode(example) {
 		.join('\n\n');
 }
 
-export function createExampleRenderer(example, commonStyles, mount) {
+export function createExampleRenderer(example, commonStyles, mount, prepare) {
 	let dispose;
+	let disposePreparation;
 	let revision = 0;
 	const cleanup = () => {
 		revision++;
-		dispose?.();
+		const release = dispose;
+		const releasePreparation = disposePreparation;
 		dispose = undefined;
+		disposePreparation = undefined;
+		try {
+			release?.();
+		} finally {
+			releasePreparation?.();
+		}
 	};
 	const connect = (element) => {
 		cleanup();
 		const current = revision;
+		if (element) disposePreparation = prepare?.(element);
 		if (element && mount) {
 			// Lit attaches refs before committing their children.
 			queueMicrotask(() => {

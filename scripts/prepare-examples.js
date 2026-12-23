@@ -73,6 +73,15 @@ async function behaviorImport(example, component, demoBase, generated, index) {
 	const behavior = example.live?.behavior;
 	if (!behavior && !example.behaviorPath && example.behavior == null) return;
 	if (
+		behavior?.prepare !== undefined &&
+		(typeof behavior.prepare !== 'string' ||
+			!/^[A-Za-z_$][\w$]*$/.test(behavior.prepare))
+	) {
+		throw new Error(
+			`Example ${example.id} requires a named live.behavior.prepare export.`,
+		);
+	}
+	if (
 		!behavior ||
 		typeof behavior.export !== 'string' ||
 		!/^[A-Za-z_$][\w$]*$/.test(behavior.export) ||
@@ -106,7 +115,7 @@ async function behaviorImport(example, component, demoBase, generated, index) {
 		'Behavior module',
 	);
 	const modulePath = relative(generated, file).split(sep).join('/');
-	return `import { ${behavior.export} as mount${index} } from ${JSON.stringify(modulePath.startsWith('./') || modulePath.startsWith('../') ? modulePath : `./${modulePath}`)};`;
+	return `import { ${behavior.export} as mount${index}${behavior.prepare ? `, ${behavior.prepare} as prepare${index}` : ''} } from ${JSON.stringify(modulePath.startsWith('./') || modulePath.startsWith('../') ? modulePath : `./${modulePath}`)};`;
 }
 
 async function validateInput(component, path, label) {
@@ -258,8 +267,9 @@ import { createExampleRenderer, sourceCode } from '../../adapter/component-examp
 import catalog from './${key}-data.js';
 ${imports.filter(Boolean).join('\n')}
 const mounts = [${imports.map((entry, index) => (entry ? `mount${index}` : 'undefined')).join(', ')}];
+const preparations = [${prepared.map((example, index) => (example.live?.behavior?.prepare ? `prepare${index}` : 'undefined')).join(', ')}];
 const renderers = catalog.examples.map((example, index) =>
-  createExampleRenderer(example, catalog.styles, mounts[index]),
+  createExampleRenderer(example, catalog.styles, mounts[index], preparations[index]),
 );
 
 const meta = preview.meta({
