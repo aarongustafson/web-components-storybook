@@ -20,6 +20,35 @@ import { loadCsf } from 'storybook/internal/csf-tools';
 import { prepareExamples, planExamples } from '../scripts/prepare-examples.js';
 import { sourceCode } from '../adapter/component-examples.js';
 
+test('preparation imports an explicit early setup export and rejects invalid identifiers', async (t) => {
+	const options = fixture(t);
+	const example = options.data.examples[0];
+	example.live = {
+		behavior: { file: 'setup.js', export: 'mount', prepare: 'prepareFeedback' },
+	};
+	example.behaviorPath = '../examples/setup.js';
+	writeFileSync(
+		join(options.component, 'examples/setup.js'),
+		'export function mount() {}\nexport function prepareFeedback() {}\n',
+	);
+	const catalog = join(options.component, 'examples/catalog.json');
+	writeFileSync(catalog, JSON.stringify(options.data));
+	await prepareExamples({ cwd: options.cwd, componentRoot: options.component });
+	assert.match(
+		readFileSync(
+			join(options.cwd, 'stories/generated/maxlength.stories.js'),
+			'utf8',
+		),
+		/prepareFeedback as prepare0/,
+	);
+	example.live.behavior.prepare = 'invalid();';
+	writeFileSync(catalog, JSON.stringify(options.data));
+	await assert.rejects(
+		prepareExamples({ cwd: options.cwd, componentRoot: options.component }),
+		/prepare.*export/i,
+	);
+});
+
 test('default enrollment selects all seven official component catalogs', async () => {
 	const repository = fileURLToPath(new URL('../', import.meta.url));
 	const plan = await planExamples({

@@ -313,6 +313,21 @@ errors.
 Only trusted, build-generated component HTML enters the static-markup renderer;
 reader-supplied values must continue using safe Lit bindings.
 
+For initial events that precede normal mounting, a behavior can also name an
+optional `live.behavior.prepare` export, such as
+`{ "file": "feedback.js", "export": "mount", "prepare": "prepareFeedback" }`.
+The adapter calls this function synchronously when the example root is attached,
+before queued component initialization. Its children may not exist yet: use
+root-delegated listeners, not child queries or DOM changes. Normal mounting
+still runs after the markup exists.
+
+Both functions may return cleanup functions. On disposal or remount, the adapter
+releases mounted behavior, then early setup, and cancels pending mounts. Early
+listeners stay local to their example, including concurrent Docs examples.
+This hook does not guarantee interception of events dispatched synchronously
+inside a child's `connectedCallback`. Static demo authors must still attach
+initial recovery listeners before component registration.
+
 The adapter supports explicitly enrolled inline examples. Declared JavaScript
 helper assets have a narrow public URL mapping:
 `component-assets/<component-name>/<asset.output>`. For example,
