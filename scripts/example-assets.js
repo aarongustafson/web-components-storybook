@@ -1,10 +1,16 @@
 import { lstat, readFile, realpath } from 'node:fs/promises';
-import { resolve, relative, sep } from 'node:path';
+import { resolve, relative, sep, extname } from 'node:path';
 import { componentPath, requireContained } from './example-enrollment.js';
 
 const prefix = 'component-assets/';
-const modulePath =
-	/^(?:[A-Za-z0-9_-][A-Za-z0-9._-]*\/)*[A-Za-z0-9_-][A-Za-z0-9._-]*\.js$/;
+const assetPath =
+	/^(?:[A-Za-z0-9_-][A-Za-z0-9._-]*\/)*[A-Za-z0-9_-][A-Za-z0-9._-]*\.(?:js|css|html|mp4)$/;
+const contentTypes = {
+	'.js': 'text/javascript; charset=utf-8',
+	'.css': 'text/css; charset=utf-8',
+	'.html': 'text/html; charset=utf-8',
+	'.mp4': 'video/mp4',
+};
 
 async function inspectPath(root, file, label) {
 	const paths = [root];
@@ -40,7 +46,7 @@ export async function readExampleAssets(entry, catalog, cwd, eligible) {
 			typeof asset.output !== 'string'
 		) {
 			throw new Error(
-				`Unsupported example asset mapping for ${entry.name}; only declared JavaScript file/output pairs are supported.`,
+				`Unsupported example asset mapping for ${entry.name}; only declared file/output pairs are supported.`,
 			);
 		}
 		const file = componentPath(
@@ -49,9 +55,13 @@ export async function readExampleAssets(entry, catalog, cwd, eligible) {
 			'Asset output path',
 		);
 		componentPath(entry.runtimeRoot, asset.file, 'Asset authored path');
-		if (!modulePath.test(asset.output) || !modulePath.test(asset.file)) {
+		if (
+			!assetPath.test(asset.output) ||
+			!assetPath.test(asset.file) ||
+			extname(asset.output) !== extname(asset.file)
+		) {
 			throw new Error(
-				`Unsupported example asset path or mapping for ${entry.name}; use canonical relative .js module paths.`,
+				`Unsupported example asset path or mapping for ${entry.name}; use canonical relative .js, .css, .html or .mp4 paths with matching extensions.`,
 			);
 		}
 		const fileName = `${prefix}${entry.name}/${asset.output}`;
@@ -78,14 +88,24 @@ export async function readExampleAssets(entry, catalog, cwd, eligible) {
 			await realpath(file),
 			'Example asset',
 		);
-		assets.push({ fileName, source: await readFile(file) });
+		assets.push({
+			fileName,
+			output: asset.output,
+			source: await readFile(file),
+		});
 	}
 	return assets;
 }
 
 export function exampleAssetsPlugin(assets) {
 	const files = new Map(
-		assets.map((asset) => [`/${asset.fileName}`, asset.source]),
+		assets.map((asset) => [
+			`/${asset.fileName}`,
+			{
+				source: asset.source,
+				contentType: contentTypes[extname(asset.fileName)],
+			},
+		]),
 	);
 	return {
 		name: 'component-example-module-assets',
@@ -93,15 +113,15 @@ export function exampleAssetsPlugin(assets) {
 			server.middlewares.use((request, response, next) => {
 				const path = request.url?.split('?')[0];
 				if (!path?.startsWith(`/${prefix}`)) return next();
-				const source = files.get(path);
-				if (!source) {
+				const asset = files.get(path);
+				if (!asset) {
 					response.statusCode = 404;
 					response.end('Undeclared example asset');
 					return;
 				}
-				response.setHeader('Content-Type', 'text/javascript; charset=utf-8');
+				response.setHeader('Content-Type', asset.contentType);
 				response.setHeader('X-Content-Type-Options', 'nosniff');
-				response.end(source);
+				response.end(asset.source);
 			});
 		},
 		generateBundle(_, bundle) {
