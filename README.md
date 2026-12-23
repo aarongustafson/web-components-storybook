@@ -119,6 +119,10 @@ Firefox, and WebKit. Tests cover controls, authored source, keyboard navigation,
 counts, translations, suggestion states, and a combined form. Automated axe
 checks cover representative rendered stories.
 
+The renderer's media test uses the tiny silent clip from
+[fullscreen-control](https://github.com/aarongustafson/fullscreen-control/blob/0f4b8b0a3be63cfc35c3275a9bdd20ed9808c9a4/demo/sample.mp4);
+its MIT notice is retained in [the fixture directory](test/fixtures/media/LICENSE).
+
 Catalog tests follow the selected enrollment's titles, eligible examples, and
 order. Scenarios that need excluded examples are skipped; an empty catalog
 doesn't have a Docs page to test. The fixed Playgrounds are still tested.
@@ -328,32 +332,47 @@ This hook does not guarantee interception of events dispatched synchronously
 inside a child's `connectedCallback`. Static demo authors must still attach
 initial recovery listeners before component registration.
 
-The adapter supports explicitly enrolled inline examples. Declared JavaScript
-helper assets have a narrow public URL mapping:
+The adapter supports explicitly enrolled inline examples. Declared JavaScript,
+CSS, HTML, and MP4 assets share a narrow public URL mapping:
 `component-assets/<component-name>/<asset.output>`. For example,
 `examples/assets/mock-api.js` in the installed datalist package is served at
 `component-assets/dynamic-datalist/examples/assets/mock-api.js`. Relative imports
 between declared helpers keep their package-relative layout.
-Declare every helper needed at these URLs; undeclared files return 404 rather
+Declare every asset needed at these URLs; undeclared files return 404 rather
 than falling back to package or checkout discovery. The two datalist helper
 modules are checked together through a native browser module import.
 
 Preparation reads the compiled `asset.output`, not the authored `asset.file`.
-Both must be canonical, component-relative `.js` paths. Only `file`/`output`
+Both must be canonical, component-relative paths with matching supported
+extensions: `.js`, `.css`, `.html`, or `.mp4`. Only `file`/`output`
 pairs are accepted; missing files, symlinks, unsafe paths, and URL collisions
 fail explicitly before generated stories change. Vite serves those exact bytes
-in development and emits the same namespaced files in production. The namespace
+with their matching content types in development and emits the same namespaced
+files in production. The namespace
 is reserved; don't place other files there. After changing enrollment or helper
 bytes, restart the development server so its mapping is refreshed.
 Only `examples:prepare` writes generated stories. Vite's configuration uses the
 same read-only plan, so loading a test configuration doesn't replace the running
 application's generated files.
 
+For live markup, the renderer resolves local `src` and `href` attributes against
+the enrollment's logical `demoBase`. URLs matching declared asset outputs use the
+namespaced location, including under a nested deployment path. Queries and
+fragments survive; external URLs, ordinary fragment links, and undeclared links
+are unchanged. Code and Docs source retain the original authored URLs.
+This only processes trusted, compiled example HTML, not reader-controlled values.
+The renderer does not set a document-wide base or rewrite CSS or JavaScript text.
+
+Static HTML assets can supply a local iframe presentation. Their relative CSS,
+media, and links keep the declared output layout; declare that entire dependency
+closure. Nothing discovers or copies those dependencies automatically.
+
 This doesn't copy `publicFiles`, change package exports, execute catalog source
 strings, or add helpers to the component's runtime API. Registration and behavior
 imports still use Vite's normal module graph and the existing root-scoped
-`mount(root)`/cleanup contract. Images, other asset kinds, and eligible document
-contexts remain unsupported and fail preparation. Examples marked
+`mount(root)`/cleanup contract. Images, other asset kinds, and eligible
+`live.context: "document"` examples remain unsupported and fail preparation;
+serving a declared HTML asset does not enable that catalog context. Examples marked
 `storybook: false` remain excluded, including the document pilots and CDN
 registration demonstrations. Generic control mappings and conversion of the
 other components' authored examples are not implemented.

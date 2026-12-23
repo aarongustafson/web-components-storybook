@@ -626,6 +626,79 @@ test('declared JS helpers map compiled output bytes without authored inputs and 
 	);
 });
 
+test('declared media, presentation and CSS assets keep their bytes, MIME types and generated URL context', async (t) => {
+	const options = fixture(t);
+	const inputs = [
+		['sample.mp4', Buffer.from([0, 255, 1, 128]), 'video/mp4'],
+		['frame.html', Buffer.from('<h1>Presentation</h1>'), 'text/html'],
+		['frame.css', Buffer.from('body { color: CanvasText; }'), 'text/css'],
+	];
+	mkdirSync(join(options.component, 'examples/assets'));
+	for (const [name, bytes] of inputs)
+		writeFileSync(join(options.component, 'examples/assets', name), bytes);
+	options.data.assets = inputs.map(([name]) => ({
+		file: `media/${name}`,
+		output: `examples/assets/${name}`,
+	}));
+	writeFileSync(
+		join(options.component, 'examples/catalog.json'),
+		JSON.stringify(options.data),
+	);
+	const { assets } = await prepareExamples({
+		cwd: options.cwd,
+		componentRoot: options.component,
+	});
+	const generated = readFileSync(
+		join(options.cwd, 'stories/generated/maxlength.stories.js'),
+		'utf8',
+	);
+	assert.match(generated, /demoBase:\s*["']demo\/["']/);
+	const { exampleAssetsPlugin } = await import('../scripts/example-assets.js');
+	const server = await createServer({
+		configFile: false,
+		root: options.cwd,
+		server: { host: '127.0.0.1', port: 0 },
+		plugins: [exampleAssetsPlugin(assets)],
+	});
+	t.after(() => server.close());
+	await server.listen();
+	const base = `http://127.0.0.1:${server.httpServer.address().port}/`;
+	for (const [index, [name, bytes, type]] of inputs.entries()) {
+		const output = `examples/assets/${name}`;
+		const url = `component-assets/form-maxlength-progress/${output}`;
+		assert.ok(generated.includes(output));
+		assert.ok(generated.includes(url));
+		const response = await fetch(new URL(url, base));
+		assert.ok(response.headers.get('content-type').startsWith(type));
+		assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+		assert.deepEqual(Buffer.from(await response.arrayBuffer()), bytes);
+		assert.equal(assets[index].fileName, url);
+	}
+	assert.equal(
+		(
+			await fetch(
+				new URL('component-assets/form-maxlength-progress/missing.mp4', base),
+			)
+		).status,
+		404,
+	);
+	await build({
+		configFile: false,
+		root: options.cwd,
+		logLevel: 'silent',
+		plugins: [exampleAssetsPlugin(assets)],
+		build: {
+			outDir: 'dist',
+			lib: { entry: join(options.component, 'define.js'), formats: ['es'] },
+		},
+	});
+	for (const asset of assets)
+		assert.deepEqual(
+			readFileSync(join(options.cwd, 'dist', asset.fileName)),
+			asset.source,
+		);
+});
+
 test('JS asset validation fails before replacing output on unsafe paths, missing files, symlinks, kinds and collisions', async (t) => {
 	const options = fixture(t);
 	const prepare = () =>
@@ -663,6 +736,7 @@ test('JS asset validation fails before replacing output on unsafe paths, missing
 		[[{ ...valid, output: 'examples/assets/link.js' }], /asset.*symlink/i],
 		[[{ ...valid, output: 'examples/linked/mock.js' }], /asset.*symlink/i],
 		[[{ ...valid, output: 'examples/assets/image.png' }], /asset.*mapping/i],
+		[[{ ...valid, output: 'examples/assets/mock.html' }], /asset.*mapping/i],
 		[[{ ...valid, kind: 'document' }], /asset.*mapping/i],
 		[{}, /assets.*array/i],
 	]) {

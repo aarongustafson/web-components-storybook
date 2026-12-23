@@ -268,8 +268,18 @@ import catalog from './${key}-data.js';
 ${imports.filter(Boolean).join('\n')}
 const mounts = [${imports.map((entry, index) => (entry ? `mount${index}` : 'undefined')).join(', ')}];
 const preparations = [${prepared.map((example, index) => (example.live?.behavior?.prepare ? `prepare${index}` : 'undefined')).join(', ')}];
+const assetContext = ${
+		assets.length
+			? JSON.stringify({
+					demoBase: entry.demoBase,
+					urls: Object.fromEntries(
+						assets.map(({ output, fileName }) => [output, fileName]),
+					),
+				})
+			: 'undefined'
+	};
 const renderers = catalog.examples.map((example, index) =>
-  createExampleRenderer(example, catalog.styles, mounts[index], preparations[index]),
+  createExampleRenderer(example, catalog.styles, mounts[index], preparations[index], assetContext),
 );
 
 const meta = preview.meta({

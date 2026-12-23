@@ -1,5 +1,8 @@
 import { html, render } from 'lit';
-import { createExampleRenderer } from '../../adapter/component-examples.js';
+import {
+	createExampleRenderer,
+	sourceCode,
+} from '../../adapter/component-examples.js';
 
 customElements.define(
 	'initial-feedback-fixture',
@@ -61,4 +64,39 @@ window.lifecycle = {
 		render(renderers[2].render(), containers[2]);
 		render(html``, containers[2]);
 	},
+};
+
+window.showMediaExample = ({
+	demoBase = 'demo/',
+	prefix = '../examples/assets/',
+} = {}) => {
+	const html = `<video src="${prefix}sample.mp4?media=1#clip" controls preload="metadata" aria-label="Silent circle"></video>
+<iframe src="${prefix}frame.html#intro" title="Local presentation"></iframe>
+<a href="${prefix}frame.html?view=full#intro">Open presentation</a>
+<a href="https://example.test/reader">External reader</a>
+<a href="../constructor">Undeclared sibling</a>
+<a href="\\\\example.test/examples/assets/frame.html">External presentation</a>
+<a href="#retained-anchor">Jump to retained content</a>
+<p id="retained-anchor">Keep authored content.</p>`;
+	const example = {
+		lang: 'en',
+		dir: 'ltr',
+		labels: { live: 'Media example' },
+		html,
+		sources: [{ file: 'example.html', language: 'html', code: html }],
+		styles: '',
+	};
+	const renderer = createExampleRenderer(example, '', undefined, undefined, {
+		demoBase,
+		urls: Object.fromEntries(
+			['sample.mp4', 'frame.html', 'frame.css'].map((name) => [
+				`examples/assets/${name}`,
+				`component-assets/test-media/examples/assets/${name}`,
+			]),
+		),
+	});
+	const root = document.createElement('div');
+	document.body.append(root);
+	render(renderer.render(), root);
+	return sourceCode(example);
 };
