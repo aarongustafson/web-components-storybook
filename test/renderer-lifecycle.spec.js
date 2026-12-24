@@ -242,6 +242,18 @@ for (const width of [320, 1280]) {
 			'srcset',
 			expectedEdges,
 		);
+		await expect(page.locator('#viewer-sources')).toHaveAttribute(
+			'srcset',
+			expectedEdges,
+		);
+		await expect(page.locator('#viewer-sources')).toHaveAttribute(
+			'src',
+			mapped,
+		);
+		await expect(page.locator('#viewer-only-srcset')).toHaveAttribute(
+			'srcset',
+			`${mapped}?viewer=1 1x, ${mapped}?viewer=2 2x`,
+		);
 		expect(source).toContain(`srcset="${prefix}image.svg?width=320 320w`);
 		expect(source).not.toContain('component-assets/');
 		expect(unmapped).toEqual([]);

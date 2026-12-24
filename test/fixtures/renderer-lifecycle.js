@@ -113,6 +113,8 @@ window.showImageExample = ({
 </picture>
 <img src="${prefix}image.svg" srcset="${prefix}image.svg?width=320 320w, ${prefix}image.svg?width=1280 1280w" sizes="100vw" width="640" height="360" alt="Width-selected illustration">
 <img id="edge-cases" hidden loading="lazy" srcset="${edgeCases}" alt="">
+<image-viewer id="viewer-sources" src="${prefix}image.svg" srcset="${edgeCases}"></image-viewer>
+<image-viewer id="viewer-only-srcset" srcset="${prefix}image.svg?viewer=1 1x, ${prefix}image.svg?viewer=2 2x"></image-viewer>
 <p id="retained-image-anchor">Keep the caption.</p>`;
 	const example = {
 		lang: 'en',
