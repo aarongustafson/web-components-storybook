@@ -170,3 +170,80 @@ for (const [demoBase, prefix] of [
 		expect(undeclaredRequests).toEqual([]);
 	});
 }
+
+for (const width of [320, 1280]) {
+	test(`declared SVG images retain responsive selection and srcset tokens at ${width}px`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width, height: 900 });
+		const unmapped = [];
+		page.on('request', (request) => {
+			if (
+				/^\/(?:nested\/)?examples\/assets\//.test(
+					new URL(request.url()).pathname,
+				)
+			)
+				unmapped.push(request.url());
+		});
+		await page.route(
+			'**/component-assets/test-images/examples/assets/image.svg*',
+			async (route) =>
+				route.fulfill({
+					contentType: 'image/svg+xml',
+					body: await readFile(
+						new URL('./fixtures/media/image.svg', import.meta.url),
+					),
+				}),
+		);
+		await page.goto('/nested/renderer-lifecycle.html');
+		const prefix = '../assets/';
+		const { source, edgeCases } = await page.evaluate(
+			(options) => window.showImageExample(options),
+			{ demoBase: 'examples/demo', prefix },
+		);
+		const mapped = new URL(
+			'component-assets/test-images/examples/assets/image.svg',
+			page.url(),
+		).href;
+		const density = await page.evaluate(() => devicePixelRatio);
+		const responsive = page.getByRole('img', {
+			name: 'Responsive illustration',
+		});
+		await expect
+			.poll(() => responsive.evaluate((img) => img.naturalWidth))
+			.toBeGreaterThan(0);
+		await expect
+			.poll(() => responsive.evaluate((img) => img.currentSrc))
+			.toBe(
+				`${mapped}?picture=${width < 640 ? 'narrow' : density > 1 ? 'wide-2x' : 'wide'}`,
+			);
+		const selected = page.getByRole('img', {
+			name: 'Width-selected illustration',
+		});
+		await expect
+			.poll(() => selected.evaluate((img) => img.naturalWidth))
+			.toBeGreaterThan(0);
+		await expect
+			.poll(() => selected.evaluate((img) => img.currentSrc))
+			.toBe(`${mapped}?width=${width * density > 320 ? 1280 : 320}`);
+		await expect(page.locator('source')).toHaveAttribute(
+			'srcset',
+			`${mapped}?picture=wide 1x, ${mapped}?picture=wide-2x 2x`,
+		);
+		await expect(
+			page.getByRole('link', { name: 'Open illustration' }),
+		).toHaveAttribute('href', `${mapped}#shape`);
+		const expectedEdges = edgeCases
+			.replace(`${prefix}image.svg?plain#shape`, `${mapped}?plain#shape`)
+			.replace(`${prefix}image.svg?density=2`, `${mapped}?density=2`)
+			.replace(`${prefix}image.svg?invalid`, `${mapped}?invalid`)
+			.replace(`${prefix}image.svg?after`, `${mapped}?after`);
+		await expect(page.locator('#edge-cases')).toHaveAttribute(
+			'srcset',
+			expectedEdges,
+		);
+		expect(source).toContain(`srcset="${prefix}image.svg?width=320 320w`);
+		expect(source).not.toContain('component-assets/');
+		expect(unmapped).toEqual([]);
+	});
+}
