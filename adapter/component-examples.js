@@ -72,11 +72,10 @@ function liveHTML(example, assets) {
 	const template = document.createElement('template');
 	template.innerHTML = example.html;
 	for (const element of template.content.querySelectorAll(
-		'[src], [href], img[srcset], source[srcset]',
+		'[src], [href], [srcset]',
 	)) {
 		for (const name of ['src', 'href', 'srcset']) {
 			if (!element.hasAttribute(name)) continue;
-			if (name === 'srcset' && !element.matches('img, source')) continue;
 			const value = element.getAttribute(name);
 			element.setAttribute(
 				name,

@@ -356,7 +356,8 @@ same read-only plan, so loading a test configuration doesn't replace the running
 application's generated files.
 
 For live markup, the renderer resolves local `src` and `href` attributes and
-`img`/`source` `srcset` candidates against the enrollment's logical `demoBase`.
+`srcset` candidates against the enrollment's logical `demoBase`, including
+custom-element attributes such as an image viewer’s own `srcset`.
 URLs matching declared asset outputs use the
 namespaced location, including under a nested deployment path. Queries and
 fragments survive; external URLs, ordinary fragment links, and undeclared links
