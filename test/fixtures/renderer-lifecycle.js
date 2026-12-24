@@ -100,3 +100,37 @@ window.showMediaExample = ({
 	render(renderer.render(), root);
 	return sourceCode(example);
 };
+
+window.showImageExample = ({
+	demoBase = 'demo/',
+	prefix = '../examples/assets/',
+} = {}) => {
+	const edgeCases = ` ,\t${prefix}image.svg?plain#shape,, \n${prefix}image.svg?density=2 2x, data:image/svg+xml,%3Csvg,%3E 3x, https://example.test/image.svg 4x, //example.test/image.svg 5x, ${prefix}missing.svg 6x, ${prefix}image.svg,${prefix}image.svg 7x, ${prefix}image.svg?invalid 1x (${prefix}image.svg, ignored), ${prefix}image.svg?after 8x, /\\[:::] 9x`;
+	const html = `<a href="${prefix}image.svg#shape">Open illustration</a>
+<picture>
+  <source media="(min-width: 40em)" type="image/svg+xml" srcset="${prefix}image.svg?picture=wide 1x, ${prefix}image.svg?picture=wide-2x 2x">
+  <img src="${prefix}image.svg?picture=narrow" width="640" height="360" alt="Responsive illustration">
+</picture>
+<img src="${prefix}image.svg" srcset="${prefix}image.svg?width=320 320w, ${prefix}image.svg?width=1280 1280w" sizes="100vw" width="640" height="360" alt="Width-selected illustration">
+<img id="edge-cases" hidden loading="lazy" srcset="${edgeCases}" alt="">
+<p id="retained-image-anchor">Keep the caption.</p>`;
+	const example = {
+		lang: 'en',
+		dir: 'ltr',
+		labels: { live: 'Image example' },
+		html,
+		sources: [{ file: 'example.html', language: 'html', code: html }],
+		styles: 'img { max-width: 100%; height: auto; }',
+	};
+	const renderer = createExampleRenderer(example, '', undefined, undefined, {
+		demoBase,
+		urls: {
+			'examples/assets/image.svg':
+				'component-assets/test-images/examples/assets/image.svg',
+		},
+	});
+	const root = document.createElement('div');
+	document.body.append(root);
+	render(renderer.render(), root);
+	return { source: sourceCode(example), edgeCases };
+};

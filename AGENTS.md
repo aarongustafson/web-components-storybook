@@ -31,13 +31,14 @@ of sibling checkouts and private workspace tooling.
   catalogs must fail with actionable diagnostics, not silently disable stories.
 - `publicFiles` belongs to producer Pages staging, not Storybook file copying or
   npm packaging. Preserve legacy inline catalogs without it. Keep eligible
-  document contexts, images, and other unsupported assets rejected. Only explicitly
-  declared `.js`, `.css`, `.html`, and `.mp4` file/output pairs with matching
+  document contexts and other unsupported assets rejected. Only explicitly
+  declared `.js`, `.css`, `.html`, `.mp4`, and `.svg` file/output pairs with matching
   extensions map to
   `component-assets/<name>/<output>`; read compiled output bytes, preserve
   relative layout, and refuse unsafe paths, symlinks, missing files and
-  collisions before writes. Rebase only declared live `src`/`href` asset URLs
-  against the logical demo base; preserve authored source, external/undeclared
+  collisions before writes. Resolve declared live `src`/`href` asset URLs
+  and image/source `srcset` candidate URLs against the logical demo base;
+  retain descriptors and native selection. Preserve authored source, external/undeclared
   links, and deployment prefixes. HTML assets are not catalog document-context
   support. Honor `storybook: false` before context checks.
 - Work through feature branches and pull requests.

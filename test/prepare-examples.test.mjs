@@ -626,12 +626,19 @@ test('declared JS helpers map compiled output bytes without authored inputs and 
 	);
 });
 
-test('declared media, presentation and CSS assets keep their bytes, MIME types and generated URL context', async (t) => {
+test('declared media, SVG, presentation and CSS assets keep their bytes, MIME types and generated URL context', async (t) => {
 	const options = fixture(t);
 	const inputs = [
 		['sample.mp4', Buffer.from([0, 255, 1, 128]), 'video/mp4'],
 		['frame.html', Buffer.from('<h1>Presentation</h1>'), 'text/html'],
 		['frame.css', Buffer.from('body { color: CanvasText; }'), 'text/css'],
+		[
+			'image.svg',
+			Buffer.from(
+				'<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="navy"/></svg>',
+			),
+			'image/svg+xml',
+		],
 	];
 	mkdirSync(join(options.component, 'examples/assets'));
 	for (const [name, bytes] of inputs)

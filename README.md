@@ -344,7 +344,7 @@ modules are checked together through a native browser module import.
 
 Preparation reads the compiled `asset.output`, not the authored `asset.file`.
 Both must be canonical, component-relative paths with matching supported
-extensions: `.js`, `.css`, `.html`, or `.mp4`. Only `file`/`output`
+extensions: `.js`, `.css`, `.html`, `.mp4`, or `.svg`. Only `file`/`output`
 pairs are accepted; missing files, symlinks, unsafe paths, and URL collisions
 fail explicitly before generated stories change. Vite serves those exact bytes
 with their matching content types in development and emits the same namespaced
@@ -355,13 +355,19 @@ Only `examples:prepare` writes generated stories. Vite's configuration uses the
 same read-only plan, so loading a test configuration doesn't replace the running
 application's generated files.
 
-For live markup, the renderer resolves local `src` and `href` attributes against
-the enrollment's logical `demoBase`. URLs matching declared asset outputs use the
+For live markup, the renderer resolves local `src` and `href` attributes and
+`img`/`source` `srcset` candidates against the enrollment's logical `demoBase`.
+URLs matching declared asset outputs use the
 namespaced location, including under a nested deployment path. Queries and
 fragments survive; external URLs, ordinary fragment links, and undeclared links
 are unchanged. Code and Docs source retain the original authored URLs.
 This only processes trusted, compiled example HTML, not reader-controlled values.
 The renderer does not set a document-wide base or rewrite CSS or JavaScript text.
+For `srcset`, it replaces only matching URL tokens, retaining whitespace,
+commas, descriptors, and descriptor parentheses. Data URLs and external or
+undeclared candidates stay unchanged. The browser still handles `picture`,
+`media`, `type`, `sizes`, and pixel density when selecting an image; the
+renderer neither validates nor repairs authored descriptors.
 
 Static HTML assets can supply a local iframe presentation. Their relative CSS,
 media, and links keep the declared output layout; declare that entire dependency
@@ -370,7 +376,7 @@ closure. Nothing discovers or copies those dependencies automatically.
 This doesn't copy `publicFiles`, change package exports, execute catalog source
 strings, or add helpers to the component's runtime API. Registration and behavior
 imports still use Vite's normal module graph and the existing root-scoped
-`mount(root)`/cleanup contract. Images, other asset kinds, and eligible
+`mount(root)`/cleanup contract. Raster images, other asset kinds, and eligible
 `live.context: "document"` examples remain unsupported and fail preparation;
 serving a declared HTML asset does not enable that catalog context. Examples marked
 `storybook: false` remain excluded, including the document pilots and CDN

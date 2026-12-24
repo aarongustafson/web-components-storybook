@@ -4,12 +4,13 @@ import { componentPath, requireContained } from './example-enrollment.js';
 
 const prefix = 'component-assets/';
 const assetPath =
-	/^(?:[A-Za-z0-9_-][A-Za-z0-9._-]*\/)*[A-Za-z0-9_-][A-Za-z0-9._-]*\.(?:js|css|html|mp4)$/;
+	/^(?:[A-Za-z0-9_-][A-Za-z0-9._-]*\/)*[A-Za-z0-9_-][A-Za-z0-9._-]*\.(?:js|css|html|mp4|svg)$/;
 const contentTypes = {
 	'.js': 'text/javascript; charset=utf-8',
 	'.css': 'text/css; charset=utf-8',
 	'.html': 'text/html; charset=utf-8',
 	'.mp4': 'video/mp4',
+	'.svg': 'image/svg+xml',
 };
 
 async function inspectPath(root, file, label) {
@@ -61,7 +62,7 @@ export async function readExampleAssets(entry, catalog, cwd, eligible) {
 			extname(asset.output) !== extname(asset.file)
 		) {
 			throw new Error(
-				`Unsupported example asset path or mapping for ${entry.name}; use canonical relative .js, .css, .html or .mp4 paths with matching extensions.`,
+				`Unsupported example asset path or mapping for ${entry.name}; use canonical relative .js, .css, .html, .mp4 or .svg paths with matching extensions.`,
 			);
 		}
 		const fileName = `${prefix}${entry.name}/${asset.output}`;
